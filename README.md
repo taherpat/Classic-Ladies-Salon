@@ -65,7 +65,7 @@ Classic-Ladies-Salon/
 
 | Table          | Purpose                                      |
 |----------------|----------------------------------------------|
-| `services`     | Salon services with duration and pricing     |
+| `services`     | Salon services (duration/pricing internal only — never shown to customers) |
 | `bookings`     | All customer appointments                    |
 | `blocked_slots`| Owner-blocked times (walk-ins, breaks)       |
 | `holidays`     | Full-day closures (Thursdays + special days) |
