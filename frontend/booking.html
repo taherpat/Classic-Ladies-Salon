@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Appointment — Classic Ladies Salon</title>
+  <meta name="description" content="Book your appointment at Classic Ladies Salon, Wanawadi Pune.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --teal:        #2D7D8C;
+      --teal-dark:   #1E5F6C;
+      --teal-deeper: #14434F;
+      --teal-light:  #5BA8B5;
+      --teal-pale:   #EBF5F7;
+      --cream:       #FAF7F2;
+      --gold:        #C9A84C;
+      --gold-light:  #E8D08A;
+      --dark:        #111111;
+      --text:        #2C2C2C;
+      --text-light:  #777;
+      --white:       #FFFFFF;
+      --error:       #C0392B;
+      --error-bg:    #FDF2F2;
+      --success:     #1E7E5A;
+      --success-bg:  #F0FBF6;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Jost', sans-serif;
+      color: var(--text);
+      background: var(--cream);
+      min-height: 100vh;
+    }
+
+    /* ═══════════════════════════
+       NAVBAR
+    ═══════════════════════════ */
+    nav {
+      background: var(--teal-deeper);
+      padding: 16px 48px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .nav-logo { text-decoration: none; display: flex; flex-direction: column; gap: 2px; }
+    .nav-logo .logo-main {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px; font-weight: 600;
+      letter-spacing: 5px; text-transform: uppercase; color: white;
+    }
+    .nav-logo .logo-sub {
+      font-size: 9px; letter-spacing: 3px; text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+    }
+    .nav-back {
+      display: flex; align-items: center; gap: 8px;
+      color: rgba(255,255,255,0.7); text-decoration: none;
+      font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
+      transition: color 0.3s;
+    }
+    .nav-back:hover { color: var(--gold-light); }
+
+    /* ═══════════════════════════
+       PAGE HEADER
+    ═══════════════════════════ */
+    .page-header {
+      background: linear-gradient(135deg, var(--teal-deeper), var(--teal-dark));
+      padding: 40px 48px 0;
+      text-align: center;
+    }
+    .page-header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 300; color: white;
+      letter-spacing: 4px; text-transform: uppercase;
+    }
+    .page-header p {
+      font-size: 13px; color: rgba(255,255,255,0.5);
+      letter-spacing: 1px; margin-top: 8px; margin-bottom: 36px;
+    }
+
+    /* Progress Steps */
+    .progress {
+      display: flex; justify-content: center; align-items: center;
+      gap: 0; padding-bottom: 0;
+    }
+    .progress-step {
+      display: flex; flex-direction: column; align-items: center;
+      position: relative; flex: 1; max-width: 120px;
+    }
+    .progress-step::before {
+      content: ''; position: absolute;
+      top: 16px; left: 50%; right: -50%;
+      height: 2px; background: rgba(255,255,255,0.15);
+      z-index: 0;
+    }
+    .progress-step:last-child::before { display: none; }
+    .step-circle {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+      border: 2px solid rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.4);
+      position: relative; z-index: 1; transition: all 0.4s;
+    }
+    .step-label {
+      font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+      color: rgba(255,255,255,0.35); margin-top: 8px;
+      white-space: nowrap; transition: color 0.4s;
+    }
+    .progress-step.active .step-circle {
+      background: var(--gold); border-color: var(--gold);
+      color: var(--dark); box-shadow: 0 4px 16px rgba(201,168,76,0.4);
+    }
+    .progress-step.active .step-label { color: var(--gold-light); }
+    .progress-step.done .step-circle {
+      background: var(--teal-light); border-color: var(--teal-light); color: white;
+    }
+    .progress-step.done .step-label { color: var(--teal-light); }
+
+    /* Tab under header */
+    .header-tab {
+      height: 32px;
+      background: var(--cream);
+      border-radius: 32px 32px 0 0;
+      margin-top: 32px;
+    }
+
+    /* ═══════════════════════════
+       MAIN CONTENT
+    ═══════════════════════════ */
+    .booking-wrap {
+      max-width: 760px; margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* Each step panel */
+    .step-panel {
+      display: none;
+      animation: fadeUp 0.4s ease both;
+    }
+    .step-panel.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(16px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* Step heading */
+    .step-heading {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 32px; font-weight: 400;
+      color: var(--teal-dark); margin-bottom: 6px;
+    }
+    .step-heading em { font-style: italic; color: var(--teal-light); }
+    .step-sub {
+      font-size: 14px; color: var(--text-light);
+      font-weight: 300; margin-bottom: 32px;
+    }
+
+    /* ═══════════════════════════
+       STEP 1 — SERVICE
+    ═══════════════════════════ */
+    .cat-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px;
+    }
+    .cat-tab {
+      padding: 8px 18px; border-radius: 24px;
+      border: 1.5px solid #DDD; background: white;
+      font-family: 'Jost', sans-serif;
+      font-size: 11px; font-weight: 500; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--text-light);
+      cursor: pointer; transition: all 0.25s;
+    }
+    .cat-tab:hover, .cat-tab.active {
+      background: var(--teal); border-color: var(--teal); color: white;
+    }
+
+    .svc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 8px;
+    }
+    .svc-card {
+      background: white; border-radius: 12px; padding: 22px 20px;
+      border: 2px solid #F0F0F0;
+      cursor: pointer; transition: all 0.25s; display: none;
+    }
+    .svc-card.visible { display: block; }
+    .svc-card:hover { border-color: var(--teal-light); transform: translateY(-2px); }
+    .svc-card.selected {
+      border-color: var(--teal); background: var(--teal-pale);
+      box-shadow: 0 4px 20px rgba(45,125,140,0.15);
+    }
+    .svc-card-icon { font-size: 28px; margin-bottom: 10px; }
+    .svc-card-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px; font-weight: 500; color: var(--teal-dark);
+      line-height: 1.3;
+    }
+    .svc-card-check {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--teal); color: white;
+      display: none; align-items: center; justify-content: center;
+      font-size: 12px; margin-top: 12px;
+    }
+    .svc-card.selected .svc-card-check { display: flex; }
+
+    /* ═══════════════════════════
+       STEP 2 — DATE & TIME
+    ═══════════════════════════ */
+    .selected-service-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--teal-pale); border: 1px solid rgba(45,125,140,0.2);
+      padding: 8px 16px; border-radius: 24px; margin-bottom: 28px;
+      font-size: 13px; color: var(--teal-dark); font-weight: 500;
+    }
+
+    .date-wrap { margin-bottom: 28px; }
+    .field-label {
+      display: block; font-size: 11px; font-weight: 600;
+      letter-spacing: 2px; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 10px;
+    }
+    .date-input {
+      width: 100%; padding: 14px 18px;
+      border: 2px solid #E8E8E8; border-radius: 10px;
+      font-family: 'Jost', sans-serif; font-size: 15px;
+      color: var(--text); background: white; outline: none;
+      transition: border-color 0.3s;
+    }
+    .date-input:focus { border-color: var(--teal); }
+    .date-note {
+      font-size: 12px; color: var(--text-light);
+      margin-top: 6px; display: flex; align-items: center; gap: 6px;
+    }
+    .date-note.thursday-warning {
+      color: var(--error); background: var(--error-bg);
+      padding: 8px 12px; border-radius: 8px; margin-top: 8px;
+    }
+
+    .slots-label { margin-bottom: 14px; }
+    .slots-loading {
+      text-align: center; padding: 32px;
+      color: var(--text-light); font-size: 14px;
+    }
+    .slots-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .slot-btn {
+      padding: 12px 8px; border-radius: 8px;
+      border: 1.5px solid #E0E0E0; background: white;
+      font-family: 'Jost', sans-serif;
+      font-size: 13px; font-weight: 500; color: var(--text);
+      cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .slot-btn:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); }
+    .slot-btn.selected {
+      background: var(--teal); border-color: var(--teal);
+      color: white; font-weight: 600;
+    }
+    .slot-btn:disabled {
+      background: #F5F5F5; color: #CCC;
+      cursor: not-allowed; text-decoration: line-through;
+    }
+    .slots-empty {
+      text-align: center; padding: 32px;
+      color: var(--text-light); font-size: 14px;
+      background: white; border-radius: 12px;
+      border: 1.5px dashed #DDD;
+    }
+
+    /* ═══════════════════════════
+       STEP 3 — DETAILS
+    ═══════════════════════════ */
+    .booking-summary-bar {
+      background: var(--teal-pale); border: 1px solid rgba(45,125,140,0.15);
+      border-radius: 10px; padding: 16px 20px; margin-bottom: 28px;
+      display: flex; gap: 24px; flex-wrap: wrap;
+    }
+    .summary-item { font-size: 13px; color: var(--teal-dark); }
+    .summary-item strong { display: block; font-size: 11px; color: var(--teal-light); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+
+    .form-group { margin-bottom: 22px; }
+    .form-input {
+      width: 100%; padding: 14px 18px;
+      border: 2px solid #E8E8E8; border-radius: 10px;
+      font-family: 'Jost', sans-serif; font-size: 15px;
+      color: var(--text); background: white; outline: none;
+      transition: all 0.3s; display: block;
+    }
+    .form-input:focus { border-color: var(--teal); }
+    .form-input.error { border-color: var(--error); background: var(--error-bg); }
+    .form-input::placeholder { color: #BBB; }
+
+    .phone-wrap { display: flex; gap: 0; }
+    .phone-prefix {
+      padding: 14px 16px; background: var(--teal-pale);
+      border: 2px solid #E8E8E8; border-right: none;
+      border-radius: 10px 0 0 10px;
+      font-size: 15px; color: var(--teal-dark); font-weight: 500;
+      white-space: nowrap; display: flex; align-items: center; gap: 6px;
+    }
+    .phone-wrap .form-input {
+      border-radius: 0 10px 10px 0;
+    }
+
+    .field-error {
+      font-size: 12px; color: var(--error);
+      margin-top: 5px; display: none;
+    }
+    .field-error.visible { display: block; }
+
+    textarea.form-input {
+      resize: vertical; min-height: 90px; line-height: 1.6;
+    }
+
+    /* ═══════════════════════════
+       STEP 4 — OTP
+    ═══════════════════════════ */
+    .otp-hero {
+      text-align: center; padding: 20px 0 32px;
+    }
+    .otp-icon { font-size: 56px; margin-bottom: 16px; }
+    .otp-sent-to {
+      font-size: 15px; color: var(--text-light);
+      margin-bottom: 8px;
+    }
+    .otp-sent-to strong { color: var(--teal-dark); }
+    .otp-note {
+      font-size: 13px; color: var(--text-light);
+      font-style: italic;
+    }
+
+    .otp-inputs {
+      display: flex; justify-content: center; gap: 10px;
+      margin: 32px 0;
+    }
+    .otp-digit {
+      width: 52px; height: 60px;
+      border: 2px solid #DDD; border-radius: 10px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px; font-weight: 600;
+      text-align: center; color: var(--teal-dark);
+      outline: none; background: white;
+      transition: all 0.2s;
+    }
+    .otp-digit:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(45,125,140,0.1); }
+    .otp-digit.filled { border-color: var(--teal); background: var(--teal-pale); }
+
+    .otp-resend {
+      text-align: center; font-size: 13px; color: var(--text-light); margin-top: 8px;
+    }
+    .otp-resend button {
+      background: none; border: none; color: var(--teal);
+      font-size: 13px; cursor: pointer; font-family: 'Jost', sans-serif;
+      text-decoration: underline; padding: 0;
+    }
+    .otp-resend button:disabled { color: var(--text-light); text-decoration: none; cursor: default; }
+
+    /* ═══════════════════════════
+       STEP 5 — CONFIRMED
+    ═══════════════════════════ */
+    .confirmed-wrap { text-align: center; padding: 24px 0 40px; }
+    .confirmed-icon {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: var(--success-bg); border: 2px solid #A8E6C8;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; margin: 0 auto 24px;
+    }
+    .confirmed-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 38px; font-weight: 400; color: var(--teal-dark);
+      margin-bottom: 8px;
+    }
+    .confirmed-sub { font-size: 15px; color: var(--text-light); margin-bottom: 32px; }
+    .booking-ref {
+      display: inline-block;
+      background: var(--teal-pale); border: 1.5px solid rgba(45,125,140,0.25);
+      padding: 12px 28px; border-radius: 8px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 26px; font-weight: 600; color: var(--teal-dark);
+      letter-spacing: 3px; margin-bottom: 32px;
+    }
+    .booking-ref small {
+      display: block; font-size: 11px; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--teal-light);
+      margin-bottom: 4px; font-family: 'Jost', sans-serif; font-weight: 500;
+    }
+
+    .summary-card {
+      background: white; border-radius: 12px;
+      border: 1px solid #EEE; padding: 24px;
+      text-align: left; margin-bottom: 28px;
+    }
+    .summary-row {
+      display: flex; justify-content: space-between;
+      align-items: flex-start; padding: 10px 0;
+      border-bottom: 1px solid #F5F5F5; font-size: 14px;
+    }
+    .summary-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .summary-row .label { color: var(--text-light); }
+    .summary-row .value { color: var(--teal-dark); font-weight: 500; text-align: right; }
+
+    .confirmed-actions { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+    .btn-wa-confirm {
+      display: flex; align-items: center; gap: 8px;
+      background: #25D366; color: white;
+      padding: 14px 32px; border-radius: 8px;
+      font-size: 14px; font-weight: 500; letter-spacing: 0.5px;
+      text-decoration: none; transition: all 0.3s; width: 100%; max-width: 340px;
+      justify-content: center;
+    }
+    .btn-wa-confirm:hover { background: #128C7E; transform: translateY(-1px); }
+    .btn-new-booking {
+      background: none; border: none; color: var(--teal);
+      font-size: 14px; cursor: pointer; font-family: 'Jost', sans-serif;
+      text-decoration: underline; padding: 8px;
+    }
+
+    /* ═══════════════════════════
+       NAV BUTTONS
+    ═══════════════════════════ */
+    .step-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 36px; padding-top: 24px;
+      border-top: 1px solid #EEE;
+    }
+    .btn-back {
+      display: flex; align-items: center; gap: 6px;
+      background: none; border: 1.5px solid #DDD;
+      color: var(--text-light); padding: 12px 24px; border-radius: 8px;
+      font-family: 'Jost', sans-serif; font-size: 13px; font-weight: 500;
+      letter-spacing: 1px; cursor: pointer; transition: all 0.25s;
+    }
+    .btn-back:hover { border-color: var(--teal); color: var(--teal); }
+    .btn-next {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--teal); color: white;
+      padding: 14px 32px; border-radius: 8px; border: none;
+      font-family: 'Jost', sans-serif; font-size: 13px; font-weight: 600;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      cursor: pointer; transition: all 0.3s;
+    }
+    .btn-next:hover { background: var(--teal-dark); transform: translateY(-1px); }
+    .btn-next:disabled { background: #C0C0C0; cursor: not-allowed; transform: none; }
+
+    /* ═══════════════════════════
+       ALERTS
+    ═══════════════════════════ */
+    .alert {
+      padding: 12px 16px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 16px; display: none;
+    }
+    .alert.visible { display: block; }
+    .alert.error { background: var(--error-bg); color: var(--error); border: 1px solid #F5C6C6; }
+    .alert.info  { background: var(--teal-pale); color: var(--teal-dark); border: 1px solid rgba(45,125,140,0.2); }
+
+    /* ═══════════════════════════
+       RESPONSIVE
+    ═══════════════════════════ */
+    @media (max-width: 600px) {
+      nav, .page-header { padding-left: 20px; padding-right: 20px; }
+      .booking-wrap { padding: 0 16px 60px; }
+      .slots-grid { grid-template-columns: repeat(3, 1fr); }
+      .svc-grid { grid-template-columns: 1fr 1fr; }
+      .otp-digit { width: 44px; height: 54px; font-size: 24px; }
+      .progress { gap: 0; }
+      .step-label { display: none; }
+      .step-circle { width: 28px; height: 28px; font-size: 12px; }
+    }
+    @media (max-width: 400px) {
+      .slots-grid { grid-template-columns: repeat(2, 1fr); }
+      .svc-grid { grid-template-columns: 1fr; }
+      .otp-inputs { gap: 6px; }
+      .otp-digit { width: 40px; height: 50px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <a href="index.html" class="nav-logo">
+    <span class="logo-main">Classic</span>
+    <span class="logo-sub">Ladies Salon</span>
+  </a>
+  <a href="index.html" class="nav-back">
+    ← Back to Home
+  </a>
+</nav>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <h1>Book Appointment</h1>
+  <p>Wanawadi · Pune · Mon–Wed &amp; Fri–Sun · 11:00 AM – 8:30 PM</p>
+
+  <div class="progress">
+    <div class="progress-step active" id="ps-1">
+      <div class="step-circle">1</div>
+      <div class="step-label">Service</div>
+    </div>
+    <div class="progress-step" id="ps-2">
+      <div class="step-circle">2</div>
+      <div class="step-label">Date &amp; Time</div>
+    </div>
+    <div class="progress-step" id="ps-3">
+      <div class="step-circle">3</div>
+      <div class="step-label">Details</div>
+    </div>
+    <div class="progress-step" id="ps-4">
+      <div class="step-circle">4</div>
+      <div class="step-label">Verify</div>
+    </div>
+    <div class="progress-step" id="ps-5">
+      <div class="step-circle">✓</div>
+      <div class="step-label">Done</div>
+    </div>
+  </div>
+
+  <div class="header-tab"></div>
+</div>
+
+<!-- BOOKING CONTENT -->
+<div class="booking-wrap">
+
+  <!-- ── STEP 1: SERVICE ── -->
+  <div class="step-panel active" id="step-1">
+    <h2 class="step-heading">Choose a <em>Service</em></h2>
+    <p class="step-sub">Select the service you'd like to book.</p>
+
+    <div class="cat-tabs" id="catTabs">
+      <button class="cat-tab active" data-cat="all">All</button>
+      <button class="cat-tab" data-cat="hair">✂️ Hair</button>
+      <button class="cat-tab" data-cat="skin">✨ Skin &amp; Facials</button>
+      <button class="cat-tab" data-cat="makeup">💄 Makeup</button>
+      <button class="cat-tab" data-cat="nails">💅 Nails</button>
+      <button class="cat-tab" data-cat="waxing">🧴 Waxing</button>
+      <button class="cat-tab" data-cat="threading">🎯 Threading</button>
+    </div>
+
+    <div class="svc-grid" id="svcGrid">
+      <!-- Populated by JS — falls back to static list if API unavailable -->
+    </div>
+
+    <div class="step-nav">
+      <span></span>
+      <button class="btn-next" id="btn-1-next" onclick="goStep(2)" disabled>
+        Next — Pick Date &amp; Time →
+      </button>
+    </div>
+  </div>
+
+  <!-- ── STEP 2: DATE & TIME ── -->
+  <div class="step-panel" id="step-2">
+    <h2 class="step-heading">Pick a <em>Date &amp; Time</em></h2>
+    <p class="step-sub">Choose when you'd like to visit us.</p>
+
+    <div class="selected-service-badge" id="s2-service-badge">
+      💅 <span id="s2-service-name">—</span>
+    </div>
+
+    <div class="date-wrap">
+      <label class="field-label" for="dateInput">Select Date</label>
+      <input type="date" class="date-input" id="dateInput">
+      <div class="date-note" id="dateNote" style="display:none"></div>
+    </div>
+
+    <div id="slotsSection" style="display:none">
+      <label class="field-label slots-label">Available Time Slots</label>
+      <div id="slotsContainer"></div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn-back" onclick="goStep(1)">← Back</button>
+      <button class="btn-next" id="btn-2-next" onclick="goStep(3)" disabled>
+        Next — Your Details →
+      </button>
+    </div>
+  </div>
+
+  <!-- ── STEP 3: DETAILS ── -->
+  <div class="step-panel" id="step-3">
+    <h2 class="step-heading">Your <em>Details</em></h2>
+    <p class="step-sub">We'll send your booking confirmation on WhatsApp.</p>
+
+    <!-- Booking summary bar -->
+    <div class="booking-summary-bar">
+      <div class="summary-item"><strong>Service</strong><span id="s3-service">—</span></div>
+      <div class="summary-item"><strong>Date</strong><span id="s3-date">—</span></div>
+      <div class="summary-item"><strong>Time</strong><span id="s3-time">—</span></div>
+    </div>
+
+    <div class="alert error" id="details-error"></div>
+
+    <div class="form-group">
+      <label class="field-label" for="inp-name">Full Name</label>
+      <input class="form-input" id="inp-name" type="text" placeholder="e.g. Priya Sharma" autocomplete="name">
+      <div class="field-error" id="err-name">Please enter your name.</div>
+    </div>
+
+    <div class="form-group">
+      <label class="field-label" for="inp-phone">WhatsApp Number</label>
+      <div class="phone-wrap">
+        <div class="phone-prefix">🇮🇳 +91</div>
+        <input class="form-input" id="inp-phone" type="tel" placeholder="10-digit mobile number" maxlength="10" autocomplete="tel">
+      </div>
+      <div class="field-error" id="err-phone">Please enter a valid 10-digit number.</div>
+    </div>
+
+    <div class="form-group">
+      <label class="field-label" for="inp-notes">Special Requests <span style="font-weight:300;text-transform:none;letter-spacing:0;color:var(--text-light)">(optional)</span></label>
+      <textarea class="form-input" id="inp-notes" placeholder="Any allergies, preferences, or requests..."></textarea>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn-back" onclick="goStep(2)">← Back</button>
+      <button class="btn-next" id="btn-3-next" onclick="handleSendOtp()">
+        Send OTP on WhatsApp →
+      </button>
+    </div>
+  </div>
+
+  <!-- ── STEP 4: OTP ── -->
+  <div class="step-panel" id="step-4">
+    <div class="otp-hero">
+      <div class="otp-icon">📲</div>
+      <h2 class="step-heading">Verify <em>Your Number</em></h2>
+      <p class="otp-sent-to">We've sent a 6-digit code to <strong id="otp-phone-display">+91 XXXXXXXXXX</strong></p>
+      <p class="otp-note">Check your WhatsApp messages · Valid for 10 minutes</p>
+    </div>
+
+    <div class="alert error" id="otp-error"></div>
+    <div class="alert info"  id="otp-info"></div>
+
+    <div class="otp-inputs">
+      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-0">
+      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-1">
+      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-2">
+      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-3">
+      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-4">
+      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-5">
+    </div>
+
+    <div class="otp-resend">
+      Didn't receive it? &nbsp;
+      <button id="resendBtn" onclick="handleResendOtp()" disabled>Resend OTP</button>
+      <span id="resendTimer"> (wait <span id="resendCount">30</span>s)</span>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn-back" onclick="goStep(3)">← Back</button>
+      <button class="btn-next" id="btn-4-next" onclick="handleVerifyOtp()">
+        Confirm Booking →
+      </button>
+    </div>
+  </div>
+
+  <!-- ── STEP 5: CONFIRMED ── -->
+  <div class="step-panel" id="step-5">
+    <div class="confirmed-wrap">
+      <div class="confirmed-icon">✅</div>
+      <h2 class="confirmed-title">Booking Requested!</h2>
+      <p class="confirmed-sub">Your appointment is pending confirmation. We'll reach out on WhatsApp shortly.</p>
+
+      <div class="booking-ref">
+        <small>Booking Reference</small>
+        <span id="conf-ref">CLS-000</span>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-row">
+          <span class="label">Name</span>
+          <span class="value" id="conf-name">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Service</span>
+          <span class="value" id="conf-service">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Date</span>
+          <span class="value" id="conf-date">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Time</span>
+          <span class="value" id="conf-time">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Phone</span>
+          <span class="value" id="conf-phone">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Status</span>
+          <span class="value" style="color:var(--gold)">⏳ Pending Confirmation</span>
+        </div>
+      </div>
+
+      <div class="confirmed-actions">
+        <a href="#" class="btn-wa-confirm" id="wa-confirm-btn" target="_blank">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+          Send to Salon on WhatsApp
+        </a>
+        <button class="btn-new-booking" onclick="resetBooking()">Book Another Appointment</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end booking-wrap -->
+
+<script>
+  // ─────────────────────────────────────────────
+  // CONFIG
+  // ─────────────────────────────────────────────
+  const API = 'http://localhost:3001/api'; // change to Railway URL when deployed
+  const OWNER_PHONE = '919823596712';
+
+  // All slots: 11:00 AM to 8:00 PM in 30-min steps
+  const ALL_SLOTS = [
+    '11:00 AM','11:30 AM','12:00 PM','12:30 PM',
+    '1:00 PM','1:30 PM','2:00 PM','2:30 PM',
+    '3:00 PM','3:30 PM','4:00 PM','4:30 PM',
+    '5:00 PM','5:30 PM','6:00 PM','6:30 PM',
+    '7:00 PM','7:30 PM','8:00 PM'
+  ];
+
+  // Static service list (fallback if API is not yet live)
+  const STATIC_SERVICES = [
+    { id:'hair-1',    name:'Haircut & Styling',      icon:'✂️', cat:'hair' },
+    { id:'hair-2',    name:'Keratin / Smoothening',  icon:'🌊', cat:'hair' },
+    { id:'hair-3',    name:'Hair Colour',             icon:'🎨', cat:'hair' },
+    { id:'hair-4',    name:'Hair Treatment',          icon:'💆', cat:'hair' },
+    { id:'skin-1',    name:'Facial & Cleanup',        icon:'✨', cat:'skin' },
+    { id:'skin-2',    name:'Korean Facial',           icon:'🌸', cat:'skin' },
+    { id:'skin-3',    name:'Japanese Facial',         icon:'🌺', cat:'skin' },
+    { id:'makeup-1',  name:'Bridal Makeup',           icon:'💍', cat:'makeup' },
+    { id:'makeup-2',  name:'Party Makeup',            icon:'💄', cat:'makeup' },
+    { id:'nails-1',   name:'Manicure & Nail Art',    icon:'💅', cat:'nails' },
+    { id:'nails-2',   name:'Pedicure',                icon:'🦶', cat:'nails' },
+    { id:'waxing-1',  name:'Waxing',                  icon:'🧴', cat:'waxing' },
+    { id:'threading-1',name:'Threading & Eyebrows',  icon:'🎯', cat:'threading' },
+  ];
+
+  // ─────────────────────────────────────────────
+  // STATE
+  // ─────────────────────────────────────────────
+  const state = {
+    step: 1,
+    services: [],
+    selectedService: null,
+    selectedDate: null,
+    selectedSlot: null,
+    name: '', phone: '', notes: '',
+    verifiedToken: null,
+    bookingRef: null,
+    resendTimer: null,
+  };
+
+  // ─────────────────────────────────────────────
+  // INIT
+  // ─────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    loadServices();
+    setupDateInput();
+    setupOtpInputs();
+  });
+
+  // ─────────────────────────────────────────────
+  // LOAD SERVICES
+  // ─────────────────────────────────────────────
+  async function loadServices() {
+    let services = STATIC_SERVICES; // default to static
+    try {
+      const res = await fetch(`${API}/public/services`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.services)) {
+          services = data.services.map(s => ({
+            id: s.id, name: s.name,
+            icon: getCatIcon(s.category), cat: s.category,
+          }));
+        }
+      }
+    } catch (e) { /* API not live yet — use static list */ }
+
+    state.services = services;
+    renderServices('all');
+  }
+
+  function getCatIcon(cat) {
+    const map = { hair:'✂️', skin:'✨', makeup:'💄', nails:'💅', waxing:'🧴', threading:'🎯' };
+    return map[cat] || '💅';
+  }
+
+  function renderServices(cat) {
+    const grid = document.getElementById('svcGrid');
+    grid.innerHTML = '';
+    state.services
+      .filter(s => cat === 'all' || s.cat === cat)
+      .forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'svc-card visible' + (state.selectedService?.id === s.id ? ' selected' : '');
+        card.dataset.id = s.id;
+        card.innerHTML = `
+          <div class="svc-card-icon">${s.icon}</div>
+          <div class="svc-card-name">${s.name}</div>
+          <div class="svc-card-check">✓</div>`;
+        card.addEventListener('click', () => selectService(s));
+        grid.appendChild(card);
+      });
+  }
+
+  function selectService(svc) {
+    state.selectedService = svc;
+    document.querySelectorAll('.svc-card').forEach(c => c.classList.remove('selected'));
+    document.querySelector(`.svc-card[data-id="${svc.id}"]`)?.classList.add('selected');
+    document.getElementById('btn-1-next').disabled = false;
+  }
+
+  // Category tabs
+  document.getElementById('catTabs').addEventListener('click', e => {
+    const tab = e.target.closest('.cat-tab');
+    if (!tab) return;
+    document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    renderServices(tab.dataset.cat);
+  });
+
+  // ─────────────────────────────────────────────
+  // DATE INPUT
+  // ─────────────────────────────────────────────
+  function setupDateInput() {
+    const today = new Date().toISOString().split('T')[0];
+    const inp = document.getElementById('dateInput');
+    inp.min = today;
+
+    inp.addEventListener('change', () => {
+      const val = inp.value;
+      const note = document.getElementById('dateNote');
+      state.selectedDate = null;
+      state.selectedSlot = null;
+      document.getElementById('btn-2-next').disabled = true;
+      document.getElementById('slotsSection').style.display = 'none';
+
+      if (!val) return;
+
+      // Check Thursday (day 4)
+      const day = new Date(val + 'T00:00:00').getDay();
+      if (day === 4) {
+        note.className = 'date-note thursday-warning';
+        note.textContent = '⚠ We are closed on Thursdays. Please select another day.';
+        note.style.display = 'flex';
+        inp.value = '';
+        return;
+      }
+
+      note.style.display = 'none';
+      state.selectedDate = val;
+      loadSlots(val);
+    });
+  }
+
+  async function loadSlots(date) {
+    const section = document.getElementById('slotsSection');
+    const container = document.getElementById('slotsContainer');
+    section.style.display = 'block';
+    container.innerHTML = '<div class="slots-loading">⏳ Checking availability...</div>';
+
+    let bookedSlots = [];
+    try {
+      const sid = state.selectedService?.id;
+      const res = await fetch(`${API}/public/slots?date=${date}&service_id=${sid}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.slots)) {
+          bookedSlots = data.slots.filter(s => !s.available).map(s => s.time);
+        }
+      }
+    } catch (e) { /* API stub — show all slots available */ }
+
+    renderSlots(bookedSlots);
+  }
+
+  function renderSlots(booked = []) {
+    const container = document.getElementById('slotsContainer');
+    if (ALL_SLOTS.length === 0) {
+      container.innerHTML = '<div class="slots-empty">No slots available for this date. Please try another day.</div>';
+      return;
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'slots-grid';
+    ALL_SLOTS.forEach(slot => {
+      const btn = document.createElement('button');
+      btn.className = 'slot-btn';
+      btn.textContent = slot;
+      if (booked.includes(slot)) { btn.disabled = true; }
+      else {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          state.selectedSlot = slot;
+          document.getElementById('btn-2-next').disabled = false;
+        });
+      }
+      if (state.selectedSlot === slot) btn.classList.add('selected');
+      grid.appendChild(btn);
+    });
+    container.innerHTML = '';
+    container.appendChild(grid);
+  }
+
+  // ─────────────────────────────────────────────
+  // OTP INPUTS — auto-advance on digit entry
+  // ─────────────────────────────────────────────
+  function setupOtpInputs() {
+    const inputs = document.querySelectorAll('.otp-digit');
+    inputs.forEach((inp, i) => {
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/\D/, '');
+        if (inp.value) {
+          inp.classList.add('filled');
+          if (i < inputs.length - 1) inputs[i + 1].focus();
+        } else {
+          inp.classList.remove('filled');
+        }
+      });
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !inp.value && i > 0) inputs[i - 1].focus();
+      });
+      // Handle paste of full OTP
+      inp.addEventListener('paste', e => {
+        const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g,'');
+        if (pasted.length === 6) {
+          e.preventDefault();
+          inputs.forEach((inp2, j) => {
+            inp2.value = pasted[j] || '';
+            inp2.classList.toggle('filled', !!inp2.value);
+          });
+          inputs[5].focus();
+        }
+      });
+    });
+  }
+
+  function getOtpValue() {
+    return Array.from(document.querySelectorAll('.otp-digit')).map(i => i.value).join('');
+  }
+
+  function clearOtp() {
+    document.querySelectorAll('.otp-digit').forEach(i => { i.value = ''; i.classList.remove('filled'); });
+    document.getElementById('otp-0').focus();
+  }
+
+  // ─────────────────────────────────────────────
+  // STEP NAVIGATION
+  // ─────────────────────────────────────────────
+  function goStep(n) {
+    // Populate carry-over data when advancing
+    if (n === 2) {
+      document.getElementById('s2-service-name').textContent = state.selectedService?.name || '—';
+    }
+    if (n === 3) {
+      const formatted = formatDate(state.selectedDate);
+      document.getElementById('s3-service').textContent = state.selectedService?.name || '—';
+      document.getElementById('s3-date').textContent = formatted;
+      document.getElementById('s3-time').textContent = state.selectedSlot || '—';
+    }
+
+    // Show/hide panels
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(`step-${n}`).classList.add('active');
+
+    // Update progress indicators
+    for (let i = 1; i <= 5; i++) {
+      const el = document.getElementById(`ps-${i}`);
+      el.classList.remove('active','done');
+      if (i < n) el.classList.add('done');
+      if (i === n) el.classList.add('active');
+    }
+
+    state.step = n;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ─────────────────────────────────────────────
+  // SEND OTP
+  // ─────────────────────────────────────────────
+  async function handleSendOtp() {
+    // Validate details form
+    const name  = document.getElementById('inp-name').value.trim();
+    const phone = document.getElementById('inp-phone').value.trim().replace(/\D/,'');
+    const notes = document.getElementById('inp-notes').value.trim();
+    let valid = true;
+
+    document.getElementById('err-name').classList.remove('visible');
+    document.getElementById('err-phone').classList.remove('visible');
+    document.getElementById('inp-name').classList.remove('error');
+    document.getElementById('inp-phone').classList.remove('error');
+
+    if (!name) {
+      document.getElementById('err-name').classList.add('visible');
+      document.getElementById('inp-name').classList.add('error');
+      valid = false;
+    }
+    if (!phone || phone.length !== 10) {
+      document.getElementById('err-phone').classList.add('visible');
+      document.getElementById('inp-phone').classList.add('error');
+      valid = false;
+    }
+    if (!valid) return;
+
+    state.name = name;
+    state.phone = phone;
+    state.notes = notes;
+
+    // Disable button while sending
+    const btn = document.getElementById('btn-3-next');
+    btn.disabled = true;
+    btn.textContent = 'Sending OTP...';
+
+    try {
+      const res = await fetch(`${API}/public/otp/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone }),
+      });
+      // Whether API is live or stub, advance to OTP step
+    } catch(e) { /* API not live yet — advance anyway for UI testing */ }
+
+    btn.disabled = false;
+    btn.textContent = 'Send OTP on WhatsApp →';
+
+    // Show OTP step
+    document.getElementById('otp-phone-display').textContent = `+91 ${phone.slice(0,5)} ${phone.slice(5)}`;
+    goStep(4);
+    startResendTimer();
+    setTimeout(() => document.getElementById('otp-0').focus(), 300);
+  }
+
+  // ─────────────────────────────────────────────
+  // RESEND TIMER
+  // ─────────────────────────────────────────────
+  function startResendTimer() {
+    let count = 30;
+    const btn = document.getElementById('resendBtn');
+    const counter = document.getElementById('resendCount');
+    const timerEl = document.getElementById('resendTimer');
+    btn.disabled = true;
+    timerEl.style.display = 'inline';
+    counter.textContent = count;
+    clearInterval(state.resendTimer);
+    state.resendTimer = setInterval(() => {
+      count--;
+      counter.textContent = count;
+      if (count <= 0) {
+        clearInterval(state.resendTimer);
+        btn.disabled = false;
+        timerEl.style.display = 'none';
+      }
+    }, 1000);
+  }
+
+  async function handleResendOtp() {
+    document.getElementById('otp-info').textContent = 'New OTP sent to your WhatsApp!';
+    document.getElementById('otp-info').classList.add('visible');
+    setTimeout(() => document.getElementById('otp-info').classList.remove('visible'), 4000);
+    clearOtp();
+    startResendTimer();
+    try {
+      await fetch(`${API}/public/otp/send`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ phone: state.phone }),
+      });
+    } catch(e) {}
+  }
+
+  // ─────────────────────────────────────────────
+  // VERIFY OTP & CREATE BOOKING
+  // ─────────────────────────────────────────────
+  async function handleVerifyOtp() {
+    const otp = getOtpValue();
+    const errEl = document.getElementById('otp-error');
+    errEl.classList.remove('visible');
+
+    if (otp.length !== 6) {
+      errEl.textContent = 'Please enter the full 6-digit code.';
+      errEl.classList.add('visible');
+      return;
+    }
+
+    const btn = document.getElementById('btn-4-next');
+    btn.disabled = true;
+    btn.textContent = 'Verifying...';
+
+    let verifiedToken = null;
+    try {
+      const vRes = await fetch(`${API}/public/otp/verify`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ phone: state.phone, code: otp }),
+      });
+      const vData = await vRes.json();
+      if (vData.success) verifiedToken = vData.verified_token || 'stub-token';
+      else {
+        errEl.textContent = 'Incorrect OTP. Please try again.';
+        errEl.classList.add('visible');
+        btn.disabled = false;
+        btn.textContent = 'Confirm Booking →';
+        return;
+      }
+    } catch(e) {
+      // API stub — allow through for UI testing
+      verifiedToken = 'stub-token';
+    }
+
+    state.verifiedToken = verifiedToken;
+    btn.textContent = 'Creating booking...';
+
+    // Create booking
+    let bookingRef = 'CLS-' + Math.floor(Math.random() * 900 + 100);
+    try {
+      const bRes = await fetch(`${API}/public/bookings`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          name:           state.name,
+          phone:          state.phone,
+          service_id:     state.selectedService?.id,
+          date:           state.selectedDate,
+          start_time:     state.selectedSlot,
+          notes:          state.notes,
+          verified_token: verifiedToken,
+        }),
+      });
+      const bData = await bRes.json();
+      if (bData.booking_ref) bookingRef = bData.booking_ref;
+    } catch(e) { /* stub — use generated ref */ }
+
+    state.bookingRef = bookingRef;
+    btn.disabled = false;
+    btn.textContent = 'Confirm Booking →';
+    showConfirmation();
+  }
+
+  // ─────────────────────────────────────────────
+  // CONFIRMATION SCREEN
+  // ─────────────────────────────────────────────
+  function showConfirmation() {
+    const formattedDate = formatDate(state.selectedDate);
+    document.getElementById('conf-ref').textContent     = state.bookingRef;
+    document.getElementById('conf-name').textContent    = state.name;
+    document.getElementById('conf-service').textContent = state.selectedService?.name || '—';
+    document.getElementById('conf-date').textContent    = formattedDate;
+    document.getElementById('conf-time').textContent    = state.selectedSlot || '—';
+    document.getElementById('conf-phone').textContent   = `+91 ${state.phone}`;
+
+    // WhatsApp message to owner
+    const msg = `📋 *New Booking — ${state.bookingRef}*\n\n👤 *Name:* ${state.name}\n📞 *Phone:* +91${state.phone}\n💅 *Service:* ${state.selectedService?.name}\n📅 *Date:* ${formattedDate}\n🕐 *Time:* ${state.selectedSlot}\n\n_Booked via Classic Ladies Salon website_`;
+    document.getElementById('wa-confirm-btn').href =
+      `https://wa.me/${OWNER_PHONE}?text=${encodeURIComponent(msg)}`;
+
+    goStep(5);
+  }
+
+  // ─────────────────────────────────────────────
+  // HELPERS
+  // ─────────────────────────────────────────────
+  function formatDate(str) {
+    if (!str) return '—';
+    const d = new Date(str + 'T00:00:00');
+    return d.toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  }
+
+  function resetBooking() {
+    state.selectedService = null;
+    state.selectedDate = null;
+    state.selectedSlot = null;
+    state.name = ''; state.phone = ''; state.notes = '';
+    state.verifiedToken = null; state.bookingRef = null;
+    document.getElementById('dateInput').value = '';
+    document.getElementById('inp-name').value  = '';
+    document.getElementById('inp-phone').value = '';
+    document.getElementById('inp-notes').value = '';
+    document.getElementById('slotsSection').style.display = 'none';
+    document.getElementById('btn-1-next').disabled = true;
+    clearOtp();
+    renderServices('all');
+    goStep(1);
+  }
+</script>
+</body>
+</html>

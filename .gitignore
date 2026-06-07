@@ -1,0 +1,28 @@
+# ─── Environment — NEVER commit ───
+.env
+.env.local
+.env.production
+
+# ─── Dependencies ───
+node_modules/
+backend/node_modules/
+
+# ─── Logs ───
+*.log
+npm-debug.log*
+logs/
+
+# ─── OS files ───
+.DS_Store
+Thumbs.db
+*.Zone.Identifier
+
+# ─── Editor ───
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ─── Build output ───
+dist/
+build/
