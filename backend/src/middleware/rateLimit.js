@@ -24,4 +24,12 @@ const otpLimiter = rateLimit({
   message: { success: false, error: 'Too many OTP requests. Please wait 30 minutes.' },
 });
 
-module.exports = { apiLimiter, loginLimiter, bookingLimiter, otpLimiter };
+// Stricter than owner login — 3 attempts per 30 minutes
+// Maintainer URL is hidden but we still rate-limit aggressively
+const systemLoginLimiter = rateLimit({
+  windowMs: 30 * 60 * 1000, max: 3,
+  standardHeaders: true, legacyHeaders: false,
+  message: { success: false, error: 'Too many system login attempts. Please wait 30 minutes.' },
+});
+
+module.exports = { apiLimiter, loginLimiter, bookingLimiter, otpLimiter, systemLoginLimiter };

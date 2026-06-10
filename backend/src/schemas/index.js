@@ -1,13 +1,12 @@
 const { z } = require('zod');
 
 // ── PUBLIC ─────────────────────────────────────────────────────
-
 const createBookingSchema = z.object({
-  name:       z.string().min(2, 'Name must be at least 2 characters').max(100).trim(),
+  name:       z.string().min(2).max(100).trim(),
   phone:      z.string().regex(/^\d{10}$/, 'Phone must be exactly 10 digits'),
   service_id: z.number({ invalid_type_error: 'service_id must be a number' }).int().positive(),
-  date:       z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD format'),
-  start_time: z.string().min(4, 'Invalid time'),
+  date:       z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+  start_time: z.string().min(4),
   notes:      z.string().max(500).optional().default(''),
 });
 
@@ -21,7 +20,6 @@ const verifyOtpSchema = z.object({
 });
 
 // ── ADMIN ──────────────────────────────────────────────────────
-
 const rejectBookingSchema = z.object({
   reason: z.string().max(200).optional().default(''),
 });
@@ -38,6 +36,19 @@ const addHolidaySchema = z.object({
   reason: z.string().min(1).max(100),
 });
 
+// Phase 3 — Owner password change
+const changePasswordSchema = z.object({
+  current_password: z.string().min(1, 'Current password required'),
+  new_password:     z.string().min(8, 'New password must be at least 8 characters'),
+  confirm_password: z.string().min(1, 'Please confirm new password'),
+});
+
+// Phase 3 — Maintainer resets owner password
+const resetOwnerPasswordSchema = z.object({
+  new_password:     z.string().min(8, 'Password must be at least 8 characters'),
+  confirm_password: z.string().min(1, 'Please confirm password'),
+});
+
 module.exports = {
   createBookingSchema,
   sendOtpSchema,
@@ -45,4 +56,6 @@ module.exports = {
   rejectBookingSchema,
   blockSlotSchema,
   addHolidaySchema,
+  changePasswordSchema,
+  resetOwnerPasswordSchema,
 };

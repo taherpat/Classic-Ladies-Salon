@@ -1,16 +1,19 @@
 const express = require('express');
-const router = express.Router();
+const router  = express.Router();
 const { loginLimiter } = require('../middleware/rateLimit');
-const { verifyToken } = require('../middleware/auth');
-const adminController = require('../controllers/adminController');
+const { verifyToken }  = require('../middleware/auth');
+const adminController  = require('../controllers/adminController');
 
 // Auth — no JWT needed
 router.post('/auth/login',  loginLimiter, adminController.login);
 router.post('/auth/logout',              adminController.logout);
 router.get('/auth/me',      verifyToken,  adminController.getMe);
 
-// Everything below requires valid JWT
+// All routes below require valid JWT
 router.use(verifyToken);
+
+// Password change (owner must be logged in + know current password)
+router.post('/auth/change-password', adminController.changePassword);
 
 // Dashboard
 router.get('/stats', adminController.getStats);
@@ -23,13 +26,13 @@ router.patch('/bookings/:id/reject',       adminController.rejectBooking);
 router.patch('/bookings/:id/complete',     adminController.completeBooking);
 
 // Slot blocking
-router.get('/blocked-slots',       adminController.getBlockedSlots);
-router.post('/blocked-slots',      adminController.blockSlot);
-router.delete('/blocked-slots/:id',adminController.unblockSlot);
+router.get('/blocked-slots',        adminController.getBlockedSlots);
+router.post('/blocked-slots',       adminController.blockSlot);
+router.delete('/blocked-slots/:id', adminController.unblockSlot);
 
 // Holidays
-router.post('/holidays',           adminController.addHoliday);
-router.get('/holidays',            adminController.getHolidays);
-router.delete('/holidays/:date',   adminController.removeHoliday);
+router.post('/holidays',          adminController.addHoliday);
+router.get('/holidays',           adminController.getHolidays);
+router.delete('/holidays/:date',  adminController.removeHoliday);
 
 module.exports = router;
