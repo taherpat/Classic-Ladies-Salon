@@ -139,7 +139,15 @@ npm run dev
 | GET    | `/api/public/bookings/status/:ref`| Check booking status           |
 | POST   | `/api/public/bookings/cancel/:token` | Self-cancellation           |
 
-### Admin (JWT required)
+### System / Maintainer (JWT required — hidden URL)
+| Method | Endpoint                              | Description                    |
+|--------|---------------------------------------|--------------------------------|
+| POST   | `/api/system/auth/login`              | Maintainer login               |
+| POST   | `/api/system/auth/logout`             | Maintainer logout              |
+| GET    | `/api/system/owner/status`            | Owner account status + lockout |
+| POST   | `/api/system/owner/reset-password`    | Reset owner password           |
+| POST   | `/api/system/owner/unlock`            | Unlock owner account           |
+| GET    | `/api/system/audit-logs`              | View all audit logs            |
 | Method | Endpoint                          | Description                    |
 |--------|-----------------------------------|--------------------------------|
 | POST   | `/api/admin/auth/login`           | Owner login                    |
@@ -180,7 +188,7 @@ Customer gets WhatsApp confirmation
 |-------|--------------------------------------------|---------------|
 | 1     | Express skeleton, DB schema, JWT auth      | ✅ Complete   |
 | 2     | Slot engine, booking logic, admin APIs     | ✅ Complete   |
-| 3     | Password change, maintainer account, security hardening | ⏳ Pending |
+| 3     | Password change, maintainer account, security hardening | ✅ Complete |
 | 4     | Twilio WhatsApp + OTP integration          | ⏳ Pending    |
 | 5     | Admin dashboard HTML page                  | ⏳ Pending    |
 | 6     | Deploy: S3 + CloudFront + Railway          | ⏳ Pending    |
