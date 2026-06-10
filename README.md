@@ -179,10 +179,10 @@ Customer gets WhatsApp confirmation
 | Phase | Description                                | Status        |
 |-------|--------------------------------------------|---------------|
 | 1     | Express skeleton, DB schema, JWT auth      | ✅ Complete   |
-| 2     | Slot engine, booking logic, admin APIs     | 🔄 In Progress |
-| 3     | Account lockout, security hardening        | ⏳ Pending    |
+| 2     | Slot engine, booking logic, admin APIs     | ✅ Complete   |
+| 3     | Password change, maintainer account, security hardening | ⏳ Pending |
 | 4     | Twilio WhatsApp + OTP integration          | ⏳ Pending    |
-| 5     | Frontend polish, admin dashboard HTML      | ⏳ Pending    |
+| 5     | Admin dashboard HTML page                  | ⏳ Pending    |
 | 6     | Deploy: S3 + CloudFront + Railway          | ⏳ Pending    |
 
 ---
