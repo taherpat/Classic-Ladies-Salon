@@ -54,8 +54,8 @@ Classic-Ladies-Salon/
 | Backend     | Node.js, Express                    |
 | Database    | PostgreSQL (Railway)                |
 | Auth        | JWT in httpOnly cookies (bcryptjs)  |
-| WhatsApp    | Twilio WhatsApp API *(Phase 4)*     |
-| OTP         | WhatsApp OTP via Twilio *(Phase 4)* |
+| WhatsApp    | Twilio WhatsApp API *(Phase 4 — sandbox)* |
+| OTP         | WhatsApp OTP via Twilio *(Phase 4 — optional until Business API approval)* |
 | Hosting     | Frontend → AWS S3 + CloudFront      |
 |             | Backend → Railway                   |
 
@@ -189,13 +189,43 @@ Customer gets WhatsApp confirmation
 | 1     | Express skeleton, DB schema, JWT auth      | ✅ Complete   |
 | 2     | Slot engine, booking logic, admin APIs     | ✅ Complete   |
 | 3     | Password change, maintainer account, security hardening | ✅ Complete |
-| 4     | Twilio WhatsApp + OTP integration          | ⏳ Pending    |
+| 4     | Twilio WhatsApp + OTP integration          | ✅ Complete (sandbox — see Known Limitations) |
 | 5     | Admin dashboard HTML page                  | ⏳ Pending    |
 | 6     | Deploy: S3 + CloudFront + Railway          | ⏳ Pending    |
 
 ---
 
-## 🕐 Salon Hours
+## ⚠️ Known Limitations (Phase 4)
+
+**WhatsApp OTP is currently optional, not enforced.**
+
+Twilio's WhatsApp Sandbox only delivers messages to numbers that have explicitly
+joined the sandbox (`join <code>`). Real customers visiting the live site will
+never have done this, so WhatsApp OTP cannot reach them yet.
+
+SMS OTP isn't a faster alternative either — sending transactional SMS to Indian
+numbers requires TRAI DLT registration, which has its own approval process,
+regardless of provider.
+
+**Current behavior (v1 launch):**
+- `verified_token` is optional in `POST /api/public/bookings`
+- If OTP was completed, `otp_verified = true` and the owner's WhatsApp
+  notification shows "✅ Phone verified via OTP"
+- If OTP was skipped, `otp_verified = false` and the notification shows
+  "⚠️ Not OTP-verified — please call to confirm" — matching the original
+  spec where the owner calls the customer to confirm the appointment
+
+**Path to full enforcement (planned for Phase 6 — Deployment):**
+1. Apply for Meta WhatsApp Business API approval via Twilio (requires business
+   verification documents, ~1–2 weeks)
+2. Once approved, switch `TWILIO_WHATSAPP_FROM` from sandbox number to the
+   approved business number — no code changes needed
+3. Optionally make `verified_token` required again once OTP can reach any number
+
+This is a deliberate scope decision, not an oversight — it unblocks launch
+without waiting on Meta's approval timeline.
+
+
 **Mon – Wed & Fri – Sun:** 11:00 AM – 8:30 PM
 **Thursday:** Closed
 

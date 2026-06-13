@@ -1,19 +1,21 @@
-// publicController.js — Phase 2: fully implemented
-// OTP endpoints remain stubs (Phase 4 — Twilio)
+// publicController.js — Phase 4: real OTP flow + WhatsApp notifications
 
+const jwt    = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const { query, withTransaction } = require('../config/db');
 const { getAvailableSlots, parseTimeInput, timeToMinutes, BUFFER } = require('../services/slotService');
 const { validate } = require('../middleware/validate');
 const { createBookingSchema, sendOtpSchema, verifyOtpSchema } = require('../schemas/index');
+const { sendOtpMessage, notifyOwnerNewBooking } = require('../services/twilioService');
+const { JWT_SECRET } = require('../config/env');
+
+const OTP_EXPIRY_MINUTES = 10;
 
 // ── GET /api/public/services ──────────────────────────────────
-// Returns all active services — name and category only
-// Duration and pricing are intentionally excluded (internal use only)
 const getServices = async (req, res, next) => {
   try {
     const result = await query(
-      `SELECT id, name, category
-       FROM services
+      `SELECT id, name, category FROM services
        WHERE is_active = true
        ORDER BY category, duration_minutes`
     );
@@ -21,20 +23,17 @@ const getServices = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-// ── GET /api/public/slots?date=YYYY-MM-DD&service_id=N ────────
+// ── GET /api/public/slots ─────────────────────────────────────
 const getAvailableSlotsHandler = async (req, res, next) => {
   try {
     const { date, service_id } = req.query;
-
     if (!date || !service_id) {
       return res.status(400).json({ success: false, error: 'date and service_id are required.' });
     }
-
     const serviceId = parseInt(service_id, 10);
     if (isNaN(serviceId)) {
       return res.status(400).json({ success: false, error: 'service_id must be a number.' });
     }
-
     const result = await getAvailableSlots(date, serviceId);
     res.json({ success: true, ...result });
   } catch (err) {
@@ -46,32 +45,132 @@ const getAvailableSlotsHandler = async (req, res, next) => {
 };
 
 // ── POST /api/public/otp/send ─────────────────────────────────
-// Phase 4 — Twilio WhatsApp OTP
-const sendOtp = async (req, res, next) => {
+// Generates a 6-digit OTP, hashes it, stores in DB, sends via WhatsApp
+const sendOtpHandler = async (req, res, next) => {
   try {
-    res.json({ success: true, message: 'OTP integration coming in Phase 4 (Twilio).' });
+    const { phone } = req.validatedBody;
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    // Hash before storing — never store plaintext OTPs
+    const otpHash = await bcrypt.hash(otp, 10); // 10 rounds — faster for OTPs
+
+    // Invalidate any previous unused OTPs for this phone
+    await query(
+      `UPDATE otps SET used = true WHERE phone = $1 AND used = false`,
+      [phone]
+    );
+
+    // Store new OTP
+    await query(
+      `INSERT INTO otps (phone, otp_hash, expires_at)
+       VALUES ($1, $2, NOW() + INTERVAL '${OTP_EXPIRY_MINUTES} minutes')`,
+      [phone, otpHash]
+    );
+
+    // Send via Twilio WhatsApp
+    const sid = await sendOtpMessage(phone, otp);
+
+    if (!sid) {
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to send OTP. Please try again.',
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `OTP sent to WhatsApp number ending in ${phone.slice(-4)}`,
+      expires_in: OTP_EXPIRY_MINUTES * 60, // seconds
+    });
   } catch (err) { next(err); }
 };
 
 // ── POST /api/public/otp/verify ───────────────────────────────
-// Phase 4 — Twilio WhatsApp OTP
-const verifyOtp = async (req, res, next) => {
+// Verifies OTP, returns a short-lived verified_token JWT
+const verifyOtpHandler = async (req, res, next) => {
   try {
-    // Phase 4: verify real OTP, return verified_token JWT
-    // For now: return a stub token so booking flow works end-to-end
-    res.json({ success: true, verified_token: 'phase2-stub-token', message: 'OTP bypass — Phase 4 will enforce this.' });
+    const { phone, code } = req.validatedBody;
+
+    // Get latest valid OTP for this phone
+    const result = await query(
+      `SELECT id, otp_hash FROM otps
+       WHERE phone = $1 AND used = false AND expires_at > NOW()
+       ORDER BY created_at DESC LIMIT 1`,
+      [phone]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'OTP expired or not found. Please request a new one.',
+      });
+    }
+
+    const { id, otp_hash } = result.rows[0];
+
+    // Verify OTP
+    const match = await bcrypt.compare(code, otp_hash);
+    if (!match) {
+      return res.status(400).json({
+        success: false,
+        error: 'Incorrect OTP. Please try again.',
+      });
+    }
+
+    // Mark OTP as used
+    await query(`UPDATE otps SET used = true WHERE id = $1`, [id]);
+
+    // Issue short-lived verified_token (10 min)
+    // This token proves the phone was OTP-verified before booking
+    const verified_token = jwt.sign(
+      { phone, purpose: 'otp_verified' },
+      JWT_SECRET,
+      { expiresIn: '10m' }
+    );
+
+    res.json({
+      success: true,
+      verified_token,
+      message: 'Phone verified successfully.',
+    });
   } catch (err) { next(err); }
 };
 
 // ── POST /api/public/bookings ─────────────────────────────────
-const createBooking = async (req, res, next) => {
+const createBookingHandler = async (req, res, next) => {
   try {
-    const { name, phone, service_id, date, start_time, notes } = req.validatedBody;
+    const { name, phone, service_id, date, start_time, notes, verified_token } = req.validatedBody;
 
-    // Parse start_time — accept "11:00 AM" or "11:00" format
+    // OTP verification is OPTIONAL (v1 launch decision — see README "Known Limitations")
+    // WhatsApp OTP only works for numbers that joined the Twilio sandbox, or after
+    // WhatsApp Business API approval (Phase 6). Until then, bookings without OTP
+    // are accepted as 'pending' and the owner calls the customer to confirm —
+    // exactly as originally specified. otp_verified flag tells the owner which
+    // bookings were phone-verified vs need a confirmation call.
+    let otpVerified = false;
+
+    if (verified_token) {
+      try {
+        const decoded = jwt.verify(verified_token, JWT_SECRET);
+        if (decoded.purpose !== 'otp_verified') throw new Error('Invalid token purpose');
+        if (decoded.phone !== phone) {
+          return res.status(401).json({ success: false, error: 'Phone number does not match verified number.' });
+        }
+        otpVerified = true;
+      } catch (err) {
+        if (err.name === 'TokenExpiredError') {
+          return res.status(401).json({ success: false, error: 'OTP session expired. Please verify your phone again or continue without OTP.' });
+        }
+        return res.status(401).json({ success: false, error: 'Invalid verification token.' });
+      }
+    }
+
+    // Parse time
     const startTime24 = parseTimeInput(start_time);
 
-    // Get service duration (needed to calculate end_time)
+    // Get service duration
     const svcResult = await query(
       'SELECT id, name, duration_minutes FROM services WHERE id = $1 AND is_active = true',
       [service_id]
@@ -81,16 +180,14 @@ const createBooking = async (req, res, next) => {
     }
     const service = svcResult.rows[0];
 
-    // Calculate end_time = start + duration + buffer
+    // Calculate end_time
     const startMins = timeToMinutes(startTime24);
     const endMins   = startMins + service.duration_minutes + BUFFER;
     const endTime24 = `${String(Math.floor(endMins / 60)).padStart(2,'0')}:${String(endMins % 60).padStart(2,'0')}`;
 
-    // Re-check availability inside transaction (prevents double-booking race condition)
-    // If two customers submit at the same time, the second one will be caught here
+    // Create booking inside transaction
     const booking = await withTransaction(async (client) => {
-
-      // Lock check: any booking that overlaps our desired slot?
+      // Race condition check
       const conflict = await client.query(
         `SELECT id FROM bookings
          WHERE appointment_date = $1
@@ -103,46 +200,47 @@ const createBooking = async (req, res, next) => {
         throw Object.assign(new Error('This slot was just taken. Please choose another time.'), { status: 409 });
       }
 
-      // Check blocked slots
       const blocked = await client.query(
         `SELECT id FROM blocked_slots
-         WHERE date = $1
-           AND start_time < $3::time
-           AND end_time   > $2::time`,
+         WHERE date = $1 AND start_time < $3::time AND end_time > $2::time`,
         [date, startTime24, endTime24]
       );
       if (blocked.rows.length > 0) {
         throw Object.assign(new Error('This slot is not available.'), { status: 409 });
       }
 
-      // Generate booking reference: CLS-001, CLS-002 ...
       const refResult = await client.query(
         `SELECT 'CLS-' || LPAD(nextval('booking_ref_seq')::text, 3, '0') AS ref`
       );
       const bookingRef = refResult.rows[0].ref;
 
-      // Insert booking
       const insertResult = await client.query(
         `INSERT INTO bookings
            (booking_ref, customer_name, customer_phone, service_id,
             appointment_date, start_time, end_time, status, notes, otp_verified)
-         VALUES ($1,$2,$3,$4,$5,$6::time,$7::time,'pending',$8,false)
-         RETURNING id, booking_ref, status, appointment_date, start_time, end_time`,
-        [bookingRef, name.trim(), phone, service_id, date, startTime24, endTime24, notes || '']
+         VALUES ($1,$2,$3,$4,$5,$6::time,$7::time,'pending',$8,$9)
+         RETURNING id, booking_ref, status, appointment_date, start_time`,
+        [bookingRef, name.trim(), phone, service_id, date, startTime24, endTime24, notes || '', otpVerified]
       );
 
-      return insertResult.rows[0];
+      return {
+        ...insertResult.rows[0],
+        customer_name:  name.trim(),
+        customer_phone: phone,
+        service_name:   service.name,
+        otp_verified:   otpVerified,
+      };
     });
+
+    // Notify owner via WhatsApp
+    await notifyOwnerNewBooking(booking);
 
     res.status(201).json({
       success: true,
       booking_ref: booking.booking_ref,
-      status: booking.status,
-      appointment_date: booking.appointment_date,
-      start_time: booking.start_time,
-      message: `Booking created! Reference: ${booking.booking_ref}`,
+      status:      booking.status,
+      message:     `Booking created! Reference: ${booking.booking_ref}`,
     });
-
   } catch (err) {
     if (err.status === 409) {
       return res.status(409).json({ success: false, error: err.message });
@@ -152,27 +250,21 @@ const createBooking = async (req, res, next) => {
 };
 
 // ── GET /api/public/bookings/status/:ref ─────────────────────
-// Customer checks their booking status — minimal info only
 const getBookingStatus = async (req, res, next) => {
   try {
     const { ref } = req.params;
-
     const result = await query(
       `SELECT b.booking_ref, b.status, b.appointment_date,
               b.start_time::text, b.rejection_reason,
               s.name AS service_name
-       FROM bookings b
-       JOIN services s ON b.service_id = s.id
+       FROM bookings b JOIN services s ON b.service_id = s.id
        WHERE b.booking_ref = $1`,
       [ref.toUpperCase()]
     );
-
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, error: 'Booking not found.' });
     }
-
     const b = result.rows[0];
-    // Never return customer_name or customer_phone — privacy
     res.json({
       success: true,
       booking: {
@@ -188,51 +280,42 @@ const getBookingStatus = async (req, res, next) => {
 };
 
 // ── POST /api/public/bookings/cancel/:token ───────────────────
-// Customer self-cancels via the UUID token sent in their WhatsApp confirmation
 const cancelBooking = async (req, res, next) => {
   try {
     const { token } = req.params;
-
     const result = await query(
-      `SELECT id, booking_ref, status, customer_name FROM bookings
-       WHERE cancellation_token = $1`,
+      `SELECT b.id, b.booking_ref, b.status, b.customer_name, b.customer_phone,
+              b.appointment_date, b.start_time::text, s.name AS service_name
+       FROM bookings b JOIN services s ON b.service_id = s.id
+       WHERE b.cancellation_token = $1`,
       [token]
     );
-
     if (result.rows.length === 0) {
-      // Generic 404 — don't reveal whether the token exists
-      return res.status(404).json({ success: false, error: 'Cancellation link is invalid or expired.' });
+      return res.status(404).json({ success: false, error: 'Cancellation link is invalid.' });
     }
-
     const booking = result.rows[0];
-
-    if (!['pending', 'approved'].includes(booking.status)) {
+    if (!['pending','approved'].includes(booking.status)) {
       return res.status(400).json({
         success: false,
         error: `Booking cannot be cancelled — current status is '${booking.status}'.`,
       });
     }
+    await query(`UPDATE bookings SET status = 'cancelled' WHERE id = $1`, [booking.id]);
 
-    await query(
-      `UPDATE bookings SET status = 'cancelled' WHERE id = $1`,
-      [booking.id]
-    );
+    // Notify owner
+    const { notifyOwnerCancellation } = require('../services/twilioService');
+    await notifyOwnerCancellation(booking);
 
-    // Phase 4: notify owner via WhatsApp
-
-    res.json({
-      success: true,
-      message: `Booking ${booking.booking_ref} has been cancelled.`,
-    });
+    res.json({ success: true, message: `Booking ${booking.booking_ref} cancelled.` });
   } catch (err) { next(err); }
 };
 
 module.exports = {
   getServices,
   getAvailableSlots: getAvailableSlotsHandler,
-  sendOtp,
-  verifyOtp,
-  createBooking: [validate(createBookingSchema), createBooking],
+  sendOtp:    [validate(sendOtpSchema),   sendOtpHandler],
+  verifyOtp:  [validate(verifyOtpSchema), verifyOtpHandler],
+  createBooking: [validate(createBookingSchema), createBookingHandler],
   getBookingStatus,
   cancelBooking,
 };
