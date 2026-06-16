@@ -5,7 +5,7 @@ const jwt    = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { query } = require('../config/db');
 const { validate } = require('../middleware/validate');
-const { rejectBookingSchema, blockSlotSchema, addHolidaySchema, changePasswordSchema } = require('../schemas/index');
+const { rejectBookingSchema, blockSlotSchema, addHolidaySchema, changePasswordSchema, createServiceSchema, updateServiceSchema } = require('../schemas/index');
 const { parseTimeInput } = require('../services/slotService');
 const { logAction } = require('../utils/auditLog');
 const { notifyCustomerApproved, notifyCustomerRejected } = require('../services/twilioService');
@@ -139,7 +139,7 @@ const getBookings = async (req, res, next) => {
     const data = await query(
       `SELECT b.id, b.booking_ref, b.customer_name, b.customer_phone,
               b.appointment_date, b.start_time::text, b.end_time::text,
-              b.status, b.notes, b.rejection_reason, b.created_at,
+              b.status, b.notes, b.rejection_reason, b.created_at, b.updated_at,
               s.name AS service_name, s.category
        FROM bookings b JOIN services s ON b.service_id = s.id
        ${where} ORDER BY b.appointment_date DESC, b.start_time ASC
@@ -163,7 +163,8 @@ const getTodaySchedule = async (req, res, next) => {
   try {
     const result = await query(
       `SELECT b.id, b.booking_ref, b.customer_name, b.customer_phone,
-              b.start_time::text, b.end_time::text, b.status, b.notes,
+              b.appointment_date, b.start_time::text, b.end_time::text, b.status, b.notes,
+              b.created_at, b.updated_at,
               s.name AS service_name
        FROM bookings b JOIN services s ON b.service_id = s.id
        WHERE b.appointment_date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date
@@ -324,6 +325,92 @@ const removeHoliday = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// ── SERVICES ──────────────────────────────────────────────────
+// Admin sees ALL services (including inactive) so she can re-enable them.
+// Public /api/public/services only ever shows is_active = true.
+const getServicesAdmin = async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT id, name, category, duration_minutes, price_min, price_max, is_active, created_at
+       FROM services ORDER BY category, duration_minutes`
+    );
+    res.json({ success: true, services: result.rows });
+  } catch (err) { next(err); }
+};
+
+const createServiceHandler = async (req, res, next) => {
+  try {
+    const { name, category, duration_minutes, price_min, price_max } = req.validatedBody;
+    const result = await query(
+      `INSERT INTO services (name, category, duration_minutes, price_min, price_max, is_active)
+       VALUES ($1, $2, $3, $4, $5, true)
+       RETURNING id, name, category, duration_minutes, price_min, price_max, is_active`,
+      [name, category, duration_minutes, price_min || 0, price_max || 0]
+    );
+    await logAction(req.owner.username, 'owner', 'create_service', name, category, req.ip);
+    res.status(201).json({ success: true, service: result.rows[0], message: `"${name}" added.` });
+  } catch (err) { next(err); }
+};
+
+const updateServiceHandler = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { name, category, duration_minutes, price_min, price_max } = req.validatedBody;
+
+    // Only update fields that were actually provided — partial update
+    const fields = []; const params = []; let p = 1;
+    if (name !== undefined)             { fields.push(`name = $${p++}`); params.push(name); }
+    if (category !== undefined)         { fields.push(`category = $${p++}`); params.push(category); }
+    if (duration_minutes !== undefined) { fields.push(`duration_minutes = $${p++}`); params.push(duration_minutes); }
+    if (price_min !== undefined)        { fields.push(`price_min = $${p++}`); params.push(price_min); }
+    if (price_max !== undefined)        { fields.push(`price_max = $${p++}`); params.push(price_max); }
+
+    if (fields.length === 0) {
+      return res.status(400).json({ success: false, error: 'No fields to update.' });
+    }
+
+    const result = await query(
+      `UPDATE services SET ${fields.join(', ')} WHERE id = $${p}
+       RETURNING id, name, category, duration_minutes, price_min, price_max, is_active`,
+      [...params, id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Service not found.' });
+    }
+
+    await logAction(req.owner.username, 'owner', 'update_service', result.rows[0].name, null, req.ip);
+    res.json({ success: true, service: result.rows[0], message: 'Service updated.' });
+  } catch (err) { next(err); }
+};
+
+// Toggles is_active — this is how the owner "removes" a service without
+// breaking past bookings that reference it via foreign key
+const toggleServiceActive = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const result = await query(
+      `UPDATE services SET is_active = NOT is_active WHERE id = $1
+       RETURNING id, name, is_active`,
+      [id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Service not found.' });
+    }
+    const svc = result.rows[0];
+    await logAction(
+      req.owner.username, 'owner',
+      svc.is_active ? 'enable_service' : 'disable_service',
+      svc.name, null, req.ip
+    );
+    res.json({
+      success: true,
+      service: svc,
+      message: `"${svc.name}" is now ${svc.is_active ? 'visible' : 'hidden'} to customers.`,
+    });
+  } catch (err) { next(err); }
+};
+
 module.exports = {
   login, logout, getMe,
   changePassword: [validate(changePasswordSchema), changePasswordHandler],
@@ -337,4 +424,9 @@ module.exports = {
   addHoliday: [validate(addHolidaySchema), addHolidayHandler],
   getHolidays,
   removeHoliday,
+  getServicesAdmin,
+  createService: [validate(createServiceSchema), createServiceHandler],
+  updateService: [validate(updateServiceSchema), updateServiceHandler],
+  toggleServiceActive,
 };
+

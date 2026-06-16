@@ -9,6 +9,7 @@ const apiLimiter = rateLimit({
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, max: 5,
   standardHeaders: true, legacyHeaders: false,
+  skipSuccessfulRequests: true, // only WRONG passwords count — correct logins never trigger this
   message: { success: false, error: 'Too many login attempts. Please wait 15 minutes.' },
 });
 
@@ -29,6 +30,7 @@ const otpLimiter = rateLimit({
 const systemLoginLimiter = rateLimit({
   windowMs: 30 * 60 * 1000, max: 3,
   standardHeaders: true, legacyHeaders: false,
+  skipSuccessfulRequests: true, // only WRONG passwords count — correct logins never trigger this
   message: { success: false, error: 'Too many system login attempts. Please wait 30 minutes.' },
 });
 

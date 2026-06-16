@@ -170,6 +170,21 @@ const createBookingHandler = async (req, res, next) => {
     // Parse time
     const startTime24 = parseTimeInput(start_time);
 
+    // Server-side guard: reject past dates/times even if frontend was bypassed
+    const todayIST = new Date().toLocaleString('en-CA', { timeZone: 'Asia/Kolkata' }).split(',')[0];
+    if (date < todayIST) {
+      return res.status(400).json({ success: false, error: 'Cannot book a date in the past.' });
+    }
+    if (date === todayIST) {
+      const nowParts = new Date().toLocaleString('en-GB', {
+        timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false,
+      }).split(':');
+      const nowMinutes = parseInt(nowParts[0], 10) * 60 + parseInt(nowParts[1], 10);
+      if (timeToMinutes(startTime24) <= nowMinutes) {
+        return res.status(400).json({ success: false, error: 'This time has already passed. Please choose a later slot.' });
+      }
+    }
+
     // Get service duration
     const svcResult = await query(
       'SELECT id, name, duration_minutes FROM services WHERE id = $1 AND is_active = true',

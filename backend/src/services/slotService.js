@@ -58,6 +58,19 @@ const isThursday = (dateStr) => new Date(dateStr + 'T00:00:00').getDay() === 4;
 // Do two time ranges [s1,e1) and [s2,e2) overlap?
 const overlaps = (s1, e1, s2, e2) => s1 < e2 && e1 > s2;
 
+// Current date in IST as YYYY-MM-DD — never use UTC for "today" checks,
+// since UTC and IST can disagree on what day it is near midnight IST
+const getISTDateStr = () =>
+  new Date().toLocaleString('en-CA', { timeZone: 'Asia/Kolkata' }).split(',')[0];
+
+// Current time in IST as minutes-since-midnight (e.g. 7:05 PM → 1145)
+const getISTMinutesNow = () => {
+  const parts = new Date().toLocaleString('en-GB', {
+    timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).split(':');
+  return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+};
+
 // ── MAIN EXPORT ───────────────────────────────────────────────
 
 const getAvailableSlots = async (date, serviceId) => {
@@ -67,9 +80,9 @@ const getAvailableSlots = async (date, serviceId) => {
     return { open: false, reason: 'Salon is closed every Thursday.', slots: [] };
   }
 
-  // 2. Past date check
-  const today = new Date().toISOString().split('T')[0];
-  if (date < today) {
+  // 2. Past date check — always compare against IST "today", not server/UTC date
+  const todayIST = getISTDateStr();
+  if (date < todayIST) {
     return { open: false, reason: 'Cannot book a date in the past.', slots: [] };
   }
 
@@ -117,11 +130,15 @@ const getAvailableSlots = async (date, serviceId) => {
     })),
   ];
 
-  // 7. Mark each slot available or not
+  // 7. Mark each slot available or not — also block past times if booking for today
+  const isToday = date === todayIST;
+  const nowMinutes = isToday ? getISTMinutesNow() : null;
+
   const slots = allSlots.map(t => {
     const slotStart = timeToMinutes(t);
     const slotEnd   = slotStart + svc.duration_minutes + BUFFER;
-    const available = !taken.some(r => overlaps(slotStart, slotEnd, r.s, r.e));
+    const isPast    = isToday && slotStart <= nowMinutes;
+    const available = !isPast && !taken.some(r => overlaps(slotStart, slotEnd, r.s, r.e));
     return { time: t, display: formatDisplay(t), available };
   });
 

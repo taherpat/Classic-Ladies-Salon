@@ -657,77 +657,8 @@
     <button class="tab" data-tab="threading">🎯 Threading</button>
   </div>
   <div class="services-grid" id="svcGrid">
-    <!-- HAIR -->
-    <div class="service-card visible" data-cat="hair">
-      <div class="svc-icon">✂️</div>
-      <div class="svc-name">Haircut &amp; Styling</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <div class="service-card visible" data-cat="hair">
-      <div class="svc-icon">🌊</div>
-      <div class="svc-name">Keratin / Smoothening</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <div class="service-card visible" data-cat="hair">
-      <div class="svc-icon">🎨</div>
-      <div class="svc-name">Hair Colour</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <div class="service-card visible" data-cat="hair">
-      <div class="svc-icon">💆</div>
-      <div class="svc-name">Hair Treatment</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <!-- SKIN & FACIALS -->
-    <div class="service-card visible" data-cat="skin">
-      <div class="svc-icon">✨</div>
-      <div class="svc-name">Facial &amp; Cleanup</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <div class="service-card visible" data-cat="skin">
-      <div class="svc-icon">🌸</div>
-      <div class="svc-name">Korean Facial</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <div class="service-card visible" data-cat="skin">
-      <div class="svc-icon">🌺</div>
-      <div class="svc-name">Japanese Facial</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <!-- MAKEUP -->
-    <div class="service-card visible" data-cat="makeup">
-      <div class="svc-icon">💍</div>
-      <div class="svc-name">Bridal Makeup</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <div class="service-card visible" data-cat="makeup">
-      <div class="svc-icon">💄</div>
-      <div class="svc-name">Party Makeup</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <!-- NAILS -->
-    <div class="service-card visible" data-cat="nails">
-      <div class="svc-icon">💅</div>
-      <div class="svc-name">Manicure &amp; Nail Art</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <div class="service-card visible" data-cat="nails">
-      <div class="svc-icon">🦶</div>
-      <div class="svc-name">Pedicure</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <!-- WAXING -->
-    <div class="service-card visible" data-cat="waxing">
-      <div class="svc-icon">🧴</div>
-      <div class="svc-name">Waxing</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
-    <!-- THREADING -->
-    <div class="service-card visible" data-cat="threading">
-      <div class="svc-icon">🎯</div>
-      <div class="svc-name">Threading &amp; Eyebrows</div>
-      <a href="booking.html" class="btn-svc">Book Now</a>
-    </div>
+    <!-- Populated dynamically by JS from /api/public/services -->
+    <!-- Falls back to a static list if the API is unreachable -->
   </div>
   <div class="services-cta-wrap reveal">
     <a href="booking.html" class="btn-primary" style="background:var(--teal);color:white">Book an Appointment →</a>
@@ -833,11 +764,59 @@
 </a>
 
 <script>
+  const API = 'http://localhost:3001/api'; // change to Railway URL when deployed
+
+  // Fallback list — used only if the API is unreachable (e.g. backend asleep, offline)
+  const STATIC_SERVICES = [
+    { name: 'Haircut & Styling',        category: 'hair' },
+    { name: 'Keratin / Smoothening',    category: 'hair' },
+    { name: 'Hair Colour',              category: 'hair' },
+    { name: 'Hair Treatment',           category: 'hair' },
+    { name: 'Facial & Cleanup',         category: 'skin' },
+    { name: 'Korean Facial',            category: 'skin' },
+    { name: 'Japanese Facial',          category: 'skin' },
+    { name: 'Bridal Makeup',            category: 'makeup' },
+    { name: 'Party Makeup',             category: 'makeup' },
+    { name: 'Manicure & Nail Art',      category: 'nails' },
+    { name: 'Pedicure',                 category: 'nails' },
+    { name: 'Waxing',                   category: 'waxing' },
+    { name: 'Threading & Eyebrows',     category: 'threading' },
+  ];
+
+  const CATEGORY_ICONS = {
+    hair: '✂️', skin: '✨', makeup: '💄', nails: '💅', waxing: '🧴', threading: '🎯', other: '💁',
+  };
+
+  function renderServiceCards(services) {
+    const grid = document.getElementById('svcGrid');
+    grid.innerHTML = services.map(s => `
+      <div class="service-card visible" data-cat="${s.category}">
+        <div class="svc-icon">${CATEGORY_ICONS[s.category] || '💁'}</div>
+        <div class="svc-name">${s.name}</div>
+        <a href="booking.html" class="btn-svc">Book Now</a>
+      </div>`).join('');
+  }
+
+  async function loadHomeServices() {
+    try {
+      const res = await fetch(`${API}/public/services`);
+      const data = await res.json();
+      if (data.success && data.services.length > 0) {
+        renderServiceCards(data.services);
+        return;
+      }
+      renderServiceCards(STATIC_SERVICES);
+    } catch (e) {
+      renderServiceCards(STATIC_SERVICES); // backend unreachable — fall back gracefully
+    }
+  }
+  loadHomeServices();
+
   // Navbar scroll
   const nav = document.getElementById('navbar');
   window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 60));
 
-  // Service tabs
+  // Service tabs — delegated so it still works after cards are re-rendered dynamically
   document.querySelectorAll('.tab').forEach(tab => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));

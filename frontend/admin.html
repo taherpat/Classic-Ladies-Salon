@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Owner Dashboard — Classic Ladies Salon</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --teal:        #2D7D8C;
+  --teal-dark:   #1E5F6C;
+  --teal-deeper: #14434F;
+  --teal-light:  #5BA8B5;
+  --teal-pale:   #EBF5F7;
+  --cream:       #FAF7F2;
+  --gold:        #C9A84C;
+  --gold-light:  #E8D08A;
+  --dark:        #111111;
+  --text:        #2C2C2C;
+  --text-light:  #7A7A7A;
+  --white:       #FFFFFF;
+  --green:       #1E7E5A;
+  --green-bg:    #EAF8F1;
+  --amber:       #B45309;
+  --amber-bg:    #FFF7E8;
+  --red:         #C0392B;
+  --red-bg:      #FDF0EE;
+  --border:      #E7E2DA;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Jost',sans-serif;
+  background:var(--cream);
+  color:var(--text);
+  min-height:100vh;
+}
+h1,h2,h3{font-family:'Cormorant Garamond',serif;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+
+/* ============ LOGIN SCREEN ============ */
+#loginScreen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(150deg,var(--teal-deeper) 0%,var(--teal) 60%,var(--teal-dark) 100%);
+  padding:24px;
+}
+.login-card{
+  background:var(--white);border-radius:16px;padding:44px 36px;
+  max-width:380px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,0.25);
+}
+.login-logo{text-align:center;margin-bottom:8px;}
+.login-logo .main{font-size:30px;font-weight:600;letter-spacing:4px;color:var(--teal-dark);text-transform:uppercase;}
+.login-logo .sub{font-size:11px;letter-spacing:3px;color:var(--teal-light);text-transform:uppercase;display:block;margin-top:2px;}
+.login-title{text-align:center;font-size:13px;color:var(--text-light);letter-spacing:1px;margin:18px 0 26px;text-transform:uppercase;}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal);margin-bottom:6px;}
+.field input{
+  width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:8px;
+  font-size:14px;color:var(--text);outline:none;transition:border-color .2s;
+}
+.field input:focus{border-color:var(--teal);}
+.pw-wrapper{position:relative;}
+.pw-wrapper input{padding-right:42px;}
+.pw-toggle{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  background:none;border:none;cursor:pointer;font-size:16px;padding:4px;
+  color:var(--text-light);line-height:1;
+}
+.pw-toggle:hover{color:var(--teal);}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:none;border-radius:8px;font-weight:600;letter-spacing:.5px;
+  cursor:pointer;transition:all .2s;
+}
+.btn-primary{background:var(--teal);color:#fff;padding:13px 20px;width:100%;font-size:14px;}
+.btn-primary:hover{background:var(--teal-dark);}
+.btn-primary:disabled{background:#bbb;cursor:not-allowed;}
+.btn-ghost{background:transparent;color:var(--teal-dark);border:1.5px solid var(--border);padding:10px 16px;font-size:13px;}
+.btn-ghost:hover{border-color:var(--teal);}
+.btn-sm{padding:7px 14px;font-size:12px;border-radius:6px;}
+.btn-approve{background:var(--green-bg);color:var(--green);border:1.5px solid #B7E4CC;}
+.btn-approve:hover{background:#DBF3E6;}
+.btn-reject{background:var(--red-bg);color:var(--red);border:1.5px solid #F3CFC9;}
+.btn-reject:hover{background:#FAD9D2;}
+.btn-whatsapp{background:#25D366;color:#fff;border:none;}
+.btn-whatsapp:hover{background:#1EBE57;}
+.btn-danger-text{background:none;border:none;color:var(--red);font-size:12px;text-decoration:underline;}
+.error-box{
+  background:var(--red-bg);color:var(--red);border:1px solid #F3CFC9;border-radius:8px;
+  padding:10px 14px;font-size:13px;margin-bottom:16px;display:none;
+}
+.error-box.show{display:block;}
+.success-box{
+  background:var(--green-bg);color:var(--green);border:1px solid #B7E4CC;border-radius:8px;
+  padding:10px 14px;font-size:13px;margin-bottom:16px;display:none;
+}
+.success-box.show{display:block;}
+.hint{text-align:center;font-size:11px;color:#BBB;margin-top:18px;}
+
+/* ============ DASHBOARD SHELL ============ */
+#dashboard{display:none;}
+#dashboard.show{display:block;}
+
+.topbar{
+  background:var(--teal-deeper);padding:14px 28px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:50;
+}
+.topbar-logo{display:flex;flex-direction:column;line-height:1;}
+.topbar-logo .main{font-size:19px;font-weight:600;letter-spacing:3px;color:#fff;text-transform:uppercase;}
+.topbar-logo .sub{font-size:9px;letter-spacing:2px;color:rgba(255,255,255,.5);text-transform:uppercase;margin-top:2px;}
+.topbar-actions{display:flex;gap:10px;align-items:center;}
+.topbar-actions .btn-ghost{color:#fff;border-color:rgba(255,255,255,.25);}
+.topbar-actions .btn-ghost:hover{border-color:var(--gold-light);color:var(--gold-light);}
+
+.container{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:28px;}
+.stat-card{
+  background:#fff;border-radius:12px;padding:18px 16px;text-align:center;
+  border:1px solid var(--border);cursor:pointer;transition:all .2s;
+}
+.stat-card:hover{border-color:var(--teal-light);transform:translateY(-2px);}
+.stat-card.active{border-color:var(--teal);background:var(--teal-pale);}
+.stat-num{font-size:30px;font-weight:600;color:var(--teal-dark);font-family:'Cormorant Garamond',serif;}
+.stat-label{font-size:10.5px;color:var(--text-light);letter-spacing:1px;text-transform:uppercase;margin-top:4px;}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--border);margin-bottom:24px;flex-wrap:wrap;}
+.tab-btn{
+  background:none;border:none;padding:12px 18px;font-size:13.5px;font-weight:500;
+  color:var(--text-light);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s;
+}
+.tab-btn.active{color:var(--teal-dark);border-bottom-color:var(--teal);font-weight:600;}
+.tab-btn:hover{color:var(--teal);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;animation:fadeIn .25s ease both;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* Cards / list items */
+.panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+.panel-header h2{font-size:22px;color:var(--teal-dark);font-weight:500;}
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.filter-bar select,.filter-bar input[type=date]{
+  padding:8px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;color:var(--text);outline:none;
+}
+.filter-bar select:focus,.filter-bar input:focus{border-color:var(--teal);}
+
+.booking-card{
+  background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px 18px;
+  margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;
+}
+.booking-main{flex:1;min-width:240px;}
+.booking-top{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;}
+.booking-ref{font-weight:700;color:var(--teal-dark);font-size:14px;}
+.badge{font-size:10.5px;padding:3px 10px;border-radius:20px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
+.badge-pending{background:var(--amber-bg);color:var(--amber);}
+.badge-approved{background:var(--green-bg);color:var(--green);}
+.badge-rejected{background:var(--red-bg);color:var(--red);}
+.badge-cancelled{background:#EEE;color:#888;}
+.badge-completed{background:var(--teal-pale);color:var(--teal-dark);}
+.badge-otp-yes{background:#EAF8F1;color:var(--green);}
+.badge-otp-no{background:#FFF7E8;color:var(--amber);}
+.booking-detail{font-size:13px;color:var(--text-light);line-height:1.6;}
+.booking-detail b{color:var(--text);font-weight:500;}
+.booking-notes{font-size:12.5px;color:var(--text-light);font-style:italic;margin-top:4px;}
+.booking-actions{display:flex;gap:8px;flex-wrap:wrap;align-self:center;}
+
+.empty-state{
+  text-align:center;padding:50px 20px;color:var(--text-light);
+  background:#fff;border:1.5px dashed var(--border);border-radius:12px;
+}
+.empty-state .icon{font-size:38px;margin-bottom:10px;}
+
+/* Pagination */
+.pagination{display:flex;justify-content:center;gap:6px;margin-top:20px;}
+.page-btn{
+  width:34px;height:34px;border-radius:7px;border:1.5px solid var(--border);background:#fff;
+  font-size:13px;color:var(--text);display:flex;align-items:center;justify-content:center;
+}
+.page-btn.active{background:var(--teal);color:#fff;border-color:var(--teal);}
+.page-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+/* Forms (blocked slots / holiday) */
+.add-form{
+  background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:22px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;
+}
+.add-form .field{margin-bottom:0;}
+.add-form .field label{font-size:10.5px;}
+.add-form .field input{padding:10px 12px;font-size:13px;}
+
+.list-row{
+  background:#fff;border:1px solid var(--border);border-radius:10px;padding:13px 16px;
+  margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+}
+.list-row-main{font-size:13.5px;color:var(--text);}
+.list-row-main b{color:var(--teal-dark);}
+.list-row-sub{font-size:12px;color:var(--text-light);margin-top:2px;}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;
+  align-items:center;justify-content:center;z-index:100;padding:20px;
+}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#fff;border-radius:14px;padding:28px;max-width:400px;width:100%;}
+.modal-box h3{font-size:21px;color:var(--teal-dark);margin-bottom:18px;}
+.modal-actions{display:flex;gap:10px;margin-top:20px;}
+.modal-actions .btn{flex:1;}
+
+.loading-text{text-align:center;padding:40px;color:var(--text-light);font-size:13px;}
+
+@media (max-width:860px){
+  .stats-grid{grid-template-columns:repeat(3,1fr);}
+  .container{padding:20px 14px 50px;}
+}
+@media (max-width:520px){
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .topbar{padding:12px 16px;}
+  .booking-card{flex-direction:column;}
+  .booking-actions{width:100%;}
+  .booking-actions .btn{flex:1;}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="main">Classic</span>
+      <span class="sub">Ladies Salon</span>
+    </div>
+    <div class="login-title">Owner Dashboard</div>
+    <div class="error-box" id="loginError"></div>
+    <div class="field">
+      <label for="loginUsername">Username</label>
+      <input type="text" id="loginUsername" autocomplete="username" placeholder="Enter username">
+    </div>
+    <div class="field">
+      <label for="loginPassword">Password</label>
+      <div class="pw-wrapper">
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Enter password">
+        <button type="button" class="pw-toggle" onclick="togglePw('loginPassword', this)">👁️</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="loginBtn" onclick="handleLogin()">Log In</button>
+    <p class="hint">Classic Ladies Salon — internal access only</p>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div id="dashboard">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <span class="main">Classic Salon</span>
+      <span class="sub">Owner Dashboard</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" onclick="openPasswordModal()">🔒 Change Password</button>
+      <button class="btn btn-ghost btn-sm" onclick="handleLogout()">↪ Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- Stats -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card active" data-filter="all" onclick="filterByStat('all')">
+        <div class="stat-num" id="statTotal">—</div><div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card" data-filter="pending" onclick="filterByStat('pending')">
+        <div class="stat-num" id="statPending">—</div><div class="stat-label">Pending</div>
+      </div>
+      <div class="stat-card" data-filter="approved" onclick="filterByStat('approved')">
+        <div class="stat-num" id="statApproved">—</div><div class="stat-label">Approved</div>
+      </div>
+      <div class="stat-card" data-filter="rejected" onclick="filterByStat('rejected')">
+        <div class="stat-num" id="statRejected">—</div><div class="stat-label">Rejected</div>
+      </div>
+      <div class="stat-card" data-filter="" onclick="goToToday()">
+        <div class="stat-num" id="statToday">—</div><div class="stat-label">Today</div>
+      </div>
+      <div class="stat-card" data-filter="" onclick="">
+        <div class="stat-num" id="statWeek">—</div><div class="stat-label">This Week</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="today" onclick="switchTab('today')">📅 Today's Schedule</button>
+      <button class="tab-btn" data-tab="bookings" onclick="switchTab('bookings')">📋 All Bookings</button>
+      <button class="tab-btn" data-tab="services" onclick="switchTab('services')">💅 Services</button>
+      <button class="tab-btn" data-tab="blocked" onclick="switchTab('blocked')">🚫 Blocked Slots</button>
+      <button class="tab-btn" data-tab="holidays" onclick="switchTab('holidays')">🏖 Holidays</button>
+    </div>
+
+    <!-- TODAY PANEL -->
+    <div class="tab-panel active" id="panel-today">
+      <div class="panel-header"><h2>Today's Schedule</h2></div>
+      <div id="todayList"><div class="loading-text">Loading...</div></div>
+    </div>
+
+    <!-- ALL BOOKINGS PANEL -->
+    <div class="tab-panel" id="panel-bookings">
+      <div class="panel-header">
+        <h2>All Bookings</h2>
+        <div class="filter-bar">
+          <select id="filterStatus" onchange="bookingsState.page=1;loadBookings();">
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="completed">Completed</option>
+          </select>
+          <input type="date" id="filterDate" onchange="bookingsState.page=1;loadBookings();">
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('filterStatus').value='';document.getElementById('filterDate').value='';bookingsState.page=1;loadBookings();">Clear</button>
+        </div>
+      </div>
+      <div id="bookingsList"><div class="loading-text">Loading...</div></div>
+      <div class="pagination" id="bookingsPagination"></div>
+    </div>
+
+    <!-- SERVICES PANEL -->
+    <div class="tab-panel" id="panel-services">
+      <div class="panel-header"><h2>Services</h2></div>
+      <p style="font-size:12.5px;color:var(--text-light);margin-bottom:16px;">
+        Add new services or hide ones you no longer offer. Hidden services disappear from the booking page immediately but stay on past bookings. Duration is used internally for scheduling — price and duration are never shown to customers.
+      </p>
+      <div class="error-box" id="serviceError"></div>
+      <div class="success-box" id="serviceSuccess"></div>
+      <div class="add-form">
+        <div class="field"><label>Service Name</label><input type="text" id="svcName" placeholder="e.g. Hair Spa"></div>
+        <div class="field">
+          <label>Category</label>
+          <select id="svcCategory">
+            <option value="hair">Hair</option>
+            <option value="skin">Skin &amp; Facials</option>
+            <option value="makeup">Makeup</option>
+            <option value="nails">Nails</option>
+            <option value="waxing">Waxing</option>
+            <option value="threading">Threading</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field"><label>Duration (minutes)</label><input type="number" id="svcDuration" placeholder="60" min="5"></div>
+        <div class="field"><label>Price Min (₹, optional)</label><input type="number" id="svcPriceMin" placeholder="0" min="0"></div>
+        <div class="field"><label>Price Max (₹, optional)</label><input type="number" id="svcPriceMax" placeholder="0" min="0"></div>
+        <button class="btn btn-primary" style="width:auto;padding:10px 20px;" onclick="addService()">+ Add Service</button>
+      </div>
+      <div id="servicesList"><div class="loading-text">Loading...</div></div>
+    </div>
+
+    <!-- BLOCKED SLOTS PANEL -->
+    <div class="tab-panel" id="panel-blocked">
+      <div class="panel-header"><h2>Blocked Slots</h2></div>
+      <div class="error-box" id="blockedError"></div>
+      <div class="success-box" id="blockedSuccess"></div>
+      <div class="add-form">
+        <div class="field"><label>Date</label><input type="date" id="blockDate"></div>
+        <div class="field"><label>Start Time</label><input type="time" id="blockStart"></div>
+        <div class="field"><label>End Time</label><input type="time" id="blockEnd"></div>
+        <div class="field"><label>Reason</label><input type="text" id="blockReason" placeholder="walk-in"></div>
+        <button class="btn btn-primary" style="width:auto;padding:10px 20px;" onclick="addBlockedSlot()">+ Block Slot</button>
+      </div>
+      <div id="blockedList"><div class="loading-text">Loading...</div></div>
+    </div>
+
+    <!-- HOLIDAYS PANEL -->
+    <div class="tab-panel" id="panel-holidays">
+      <div class="panel-header"><h2>Holidays &amp; Closures</h2></div>
+      <div class="error-box" id="holidayError"></div>
+      <div class="success-box" id="holidaySuccess"></div>
+      <p style="font-size:12.5px;color:var(--text-light);margin-bottom:16px;">Thursdays are closed automatically every week — no need to add them here. Use this only for special closures (Diwali, Holi, staff events, etc).</p>
+      <div class="add-form">
+        <div class="field"><label>Date</label><input type="date" id="holidayDate"></div>
+        <div class="field" style="grid-column:span 2;"><label>Reason</label><input type="text" id="holidayReason" placeholder="e.g. Diwali"></div>
+        <button class="btn btn-primary" style="width:auto;padding:10px 20px;" onclick="addHoliday()">+ Mark Closed</button>
+      </div>
+      <div id="holidaysList"><div class="loading-text">Loading...</div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ REJECT REASON MODAL ============ -->
+<div class="modal-overlay" id="rejectModal">
+  <div class="modal-box">
+    <h3>Reject Booking</h3>
+    <div class="field">
+      <label>Reason (sent to customer)</label>
+      <input type="text" id="rejectReason" placeholder="e.g. fully booked that day">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeRejectModal()">Cancel</button>
+      <button class="btn btn-primary" style="background:var(--red)" onclick="confirmReject()">Reject Booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ EDIT SERVICE MODAL ============ -->
+<div class="modal-overlay" id="editServiceModal">
+  <div class="modal-box">
+    <h3>Edit Service</h3>
+    <div class="error-box" id="editServiceError"></div>
+    <div class="field"><label>Service Name</label><input type="text" id="editSvcName"></div>
+    <div class="field">
+      <label>Category</label>
+      <select id="editSvcCategory">
+        <option value="hair">Hair</option>
+        <option value="skin">Skin &amp; Facials</option>
+        <option value="makeup">Makeup</option>
+        <option value="nails">Nails</option>
+        <option value="waxing">Waxing</option>
+        <option value="threading">Threading</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div class="field"><label>Duration (minutes)</label><input type="number" id="editSvcDuration" min="5"></div>
+    <div class="field"><label>Price Min (₹)</label><input type="number" id="editSvcPriceMin" min="0"></div>
+    <div class="field"><label>Price Max (₹)</label><input type="number" id="editSvcPriceMax" min="0"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeEditServiceModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveServiceEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CHANGE PASSWORD MODAL ============ -->
+<div class="modal-overlay" id="passwordModal">
+  <div class="modal-box">
+    <h3>Change Password</h3>
+    <div class="error-box" id="pwError"></div>
+    <div class="success-box" id="pwSuccess"></div>
+    <div class="field"><label>Current Password</label>
+      <div class="pw-wrapper">
+        <input type="password" id="pwCurrent">
+        <button type="button" class="pw-toggle" onclick="togglePw('pwCurrent', this)">👁️</button>
+      </div>
+    </div>
+    <div class="field"><label>New Password</label>
+      <div class="pw-wrapper">
+        <input type="password" id="pwNew">
+        <button type="button" class="pw-toggle" onclick="togglePw('pwNew', this)">👁️</button>
+      </div>
+    </div>
+    <div class="field"><label>Confirm New Password</label>
+      <div class="pw-wrapper">
+        <input type="password" id="pwConfirm">
+        <button type="button" class="pw-toggle" onclick="togglePw('pwConfirm', this)">👁️</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closePasswordModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitChangePassword()">Update Password</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// CONFIG
+// ════════════════════════════════════════════════════════════
+const API = 'http://localhost:3001/api'; // change to Railway URL when deployed
+
+const fetchOpts = (method, body) => ({
+  method,
+  credentials: 'include', // sends/receives the httpOnly JWT cookie
+  headers: { 'Content-Type': 'application/json' },
+  ...(body ? { body: JSON.stringify(body) } : {}),
+});
+
+const fmtDate = (dateStr) => {
+  if (!dateStr) return '—';
+  const str = dateStr.toString();
+  const d = str.includes('T') ? new Date(str) : new Date(str + 'T00:00:00+05:30');
+  return d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day:'2-digit', month:'short', year:'numeric' });
+};
+const fmtTime = (t) => {
+  if (!t) return '—';
+  const [h,m] = t.substring(0,5).split(':').map(Number);
+  const period = h>=12?'PM':'AM';
+  const dh = h>12?h-12:(h===0?12:h);
+  return `${dh}:${String(m).padStart(2,'0')} ${period}`;
+};
+// Full timestamp (date + time) in IST — used for "requested at" / "last updated" transparency
+const fmtDateTime = (isoStr) => {
+  if (!isoStr) return '—';
+  return new Date(isoStr).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: true,
+  });
+};
+
+// ════════════════════════════════════════════════════════════
+// PASSWORD SHOW/HIDE TOGGLE
+// ════════════════════════════════════════════════════════════
+function togglePw(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  btn.textContent = showing ? '👁️' : '🙈';
+}
+
+// ════════════════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  checkAuth();
+  document.getElementById('loginPassword')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLogin();
+  });
+});
+
+async function checkAuth() {
+  try {
+    const res = await fetch(`${API}/admin/auth/me`, fetchOpts('GET'));
+    if (res.ok) { showDashboard(); } else { showLogin(); }
+  } catch (e) { showLogin(); }
+}
+
+function showLogin() {
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('dashboard').classList.remove('show');
+}
+function showDashboard() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('dashboard').classList.add('show');
+  loadStats();
+  loadToday();
+}
+
+async function handleLogin() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.classList.remove('show');
+
+  if (!username || !password) {
+    errEl.textContent = 'Please enter both username and password.';
+    errEl.classList.add('show');
+    return;
+  }
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Logging in...';
+
+  try {
+    const res = await fetch(`${API}/admin/auth/login`, fetchOpts('POST', { username, password }));
+    const data = await res.json();
+    if (data.success) {
+      showDashboard();
+    } else {
+      errEl.textContent = data.error || 'Login failed.';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server. Is the backend running?';
+    errEl.classList.add('show');
+  }
+  btn.disabled = false; btn.textContent = 'Log In';
+}
+
+async function handleLogout() {
+  await fetch(`${API}/admin/auth/logout`, fetchOpts('POST'));
+  showLogin();
+}
+
+// ════════════════════════════════════════════════════════════
+// STATS
+// ════════════════════════════════════════════════════════════
+async function loadStats() {
+  try {
+    const res = await fetch(`${API}/admin/stats`, fetchOpts('GET'));
+    const data = await res.json();
+    if (data.success) {
+      const s = data.stats;
+      document.getElementById('statTotal').textContent    = s.total;
+      document.getElementById('statPending').textContent  = s.pending;
+      document.getElementById('statApproved').textContent = s.approved;
+      document.getElementById('statRejected').textContent = s.rejected;
+      document.getElementById('statToday').textContent    = s.today;
+      document.getElementById('statWeek').textContent     = s.this_week;
+    }
+  } catch (e) { console.error('Failed to load stats', e); }
+}
+
+function filterByStat(status) {
+  switchTab('bookings');
+  document.getElementById('filterStatus').value = status === 'all' ? '' : status;
+  bookingsState.page = 1;
+  loadBookings();
+  document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active'));
+  document.querySelector(`.stat-card[data-filter="${status}"]`)?.classList.add('active');
+}
+function goToToday() { switchTab('today'); }
+
+// ════════════════════════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tab}`));
+  if (tab === 'today') loadToday();
+  if (tab === 'bookings') loadBookings();
+  if (tab === 'services') loadServicesAdmin();
+  if (tab === 'blocked') loadBlockedSlots();
+  if (tab === 'holidays') loadHolidays();
+}
+
+// ════════════════════════════════════════════════════════════
+// TODAY'S SCHEDULE
+// ════════════════════════════════════════════════════════════
+async function loadToday() {
+  const el = document.getElementById('todayList');
+  el.innerHTML = '<div class="loading-text">Loading...</div>';
+  try {
+    const res = await fetch(`${API}/admin/bookings/today`, fetchOpts('GET'));
+    const data = await res.json();
+    if (!data.success) { el.innerHTML = '<div class="empty-state">Could not load schedule.</div>'; return; }
+    if (data.schedule.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">🌸</div>No appointments today.</div>`;
+      return;
+    }
+    el.innerHTML = data.schedule.map(b => renderBookingCard(b, true)).join('');
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Could not reach server.</div>';
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// ALL BOOKINGS
+// ════════════════════════════════════════════════════════════
+const bookingsState = { page: 1, limit: 10 };
+
+async function loadBookings() {
+  const el = document.getElementById('bookingsList');
+  el.innerHTML = '<div class="loading-text">Loading...</div>';
+  const status = document.getElementById('filterStatus').value;
+  const date   = document.getElementById('filterDate').value;
+  const params = new URLSearchParams({ page: bookingsState.page, limit: bookingsState.limit });
+  if (status) params.append('status', status);
+  if (date)   params.append('date', date);
+
+  try {
+    const res = await fetch(`${API}/admin/bookings?${params}`, fetchOpts('GET'));
+    const data = await res.json();
+    if (!data.success) { el.innerHTML = '<div class="empty-state">Could not load bookings.</div>'; return; }
+    if (data.bookings.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">📭</div>No bookings match these filters.</div>`;
+      document.getElementById('bookingsPagination').innerHTML = '';
+      return;
+    }
+    el.innerHTML = data.bookings.map(b => renderBookingCard(b, false)).join('');
+    renderPagination(data.pagination);
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Could not reach server.</div>';
+  }
+}
+
+function renderPagination(p) {
+  const el = document.getElementById('bookingsPagination');
+  if (p.pages <= 1) { el.innerHTML = ''; return; }
+  let html = `<button class="page-btn" ${p.page<=1?'disabled':''} onclick="changePage(${p.page-1})">‹</button>`;
+  for (let i=1;i<=p.pages;i++) {
+    html += `<button class="page-btn ${i===p.page?'active':''}" onclick="changePage(${i})">${i}</button>`;
+  }
+  html += `<button class="page-btn" ${p.page>=p.pages?'disabled':''} onclick="changePage(${p.page+1})">›</button>`;
+  el.innerHTML = html;
+}
+function changePage(n) { bookingsState.page = n; loadBookings(); }
+
+// ════════════════════════════════════════════════════════════
+// BOOKING CARD RENDERER (shared by today + all bookings)
+// ════════════════════════════════════════════════════════════
+// One-tap WhatsApp messages — sent from the owner's OWN number via wa.me deep link.
+// No Twilio/Business API involved here at all — this opens a normal WhatsApp chat
+// with the message pre-typed; the owner just reviews and hits send.
+function waLink(phone, message) {
+  return `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`;
+}
+function buildApprovedMessage(b) {
+  return `✅ *Booking Confirmed!*\n\nHi ${b.customer_name}! Your appointment at Classic Ladies Salon has been confirmed.\n\n💅 Service: ${b.service_name}\n📅 Date: ${fmtDate(b.appointment_date)}\n🕐 Time: ${fmtTime(b.start_time)}\n🔖 Ref: ${b.booking_ref}\n\n📍 Anusaya Enclave, Shop No. 22, Jagtap Chowk, Wanawadi, Pune\n\nSee you soon! 🌸`;
+}
+function buildRejectedMessage(b) {
+  return `Hi ${b.customer_name}, unfortunately we couldn't confirm your appointment (${b.booking_ref}).\n\n${b.rejection_reason ? 'Reason: ' + b.rejection_reason + '\n\n' : ''}Please reply here or call to reschedule. We apologise for the inconvenience! 🙏`;
+}
+
+function renderBookingCard(b, compact) {
+  const otpBadge = b.otp_verified
+    ? `<span class="badge badge-otp-yes">✓ OTP Verified</span>`
+    : `<span class="badge badge-otp-no">⚠ Call to Confirm</span>`;
+
+  let actions;
+  if (b.status === 'pending') {
+    actions = `<div class="booking-actions">
+         <button class="btn btn-sm btn-approve" onclick="approveBooking('${b.id}')">✓ Approve</button>
+         <button class="btn btn-sm btn-reject" onclick="openRejectModal('${b.id}')">✕ Reject</button>
+         <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
+       </div>`;
+  } else if (b.status === 'approved') {
+    actions = `<div class="booking-actions">
+         <a class="btn btn-sm btn-whatsapp" target="_blank" href="${waLink(b.customer_phone, buildApprovedMessage(b))}">📲 Confirm on WhatsApp</a>
+         <button class="btn btn-sm btn-ghost" onclick="completeBooking('${b.id}')">Mark Completed</button>
+         <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
+       </div>`;
+  } else if (b.status === 'rejected') {
+    actions = `<div class="booking-actions">
+         <a class="btn btn-sm btn-whatsapp" target="_blank" href="${waLink(b.customer_phone, buildRejectedMessage(b))}">📲 Notify on WhatsApp</a>
+         <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
+       </div>`;
+  } else {
+    actions = `<div class="booking-actions">
+         <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
+       </div>`;
+  }
+
+  return `
+    <div class="booking-card">
+      <div class="booking-main">
+        <div class="booking-top">
+          <span class="booking-ref">${b.booking_ref}</span>
+          <span class="badge badge-${b.status}">${b.status}</span>
+          ${otpBadge}
+        </div>
+        <div class="booking-detail">
+          <b>${b.customer_name}</b> · ${b.customer_phone} · ${b.service_name}<br>
+          ${compact ? '' : `📅 ${fmtDate(b.appointment_date)} · `}🕐 ${fmtTime(b.start_time)} – ${fmtTime(b.end_time)}
+        </div>
+        ${b.notes ? `<div class="booking-notes">📝 ${b.notes}</div>` : ''}
+        ${b.status === 'rejected' && b.rejection_reason ? `<div class="booking-notes">Reason: ${b.rejection_reason}</div>` : ''}
+        <div class="booking-notes" style="font-style:normal;color:#AAA;font-size:11px;margin-top:6px;">
+          🕐 Requested: ${fmtDateTime(b.created_at)}
+          ${b.updated_at && b.updated_at !== b.created_at ? ` · Last updated: ${fmtDateTime(b.updated_at)}` : ''}
+        </div>
+      </div>
+      ${actions}
+    </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// APPROVE / REJECT / COMPLETE
+// ════════════════════════════════════════════════════════════
+async function approveBooking(id) {
+  try {
+    const res = await fetch(`${API}/admin/bookings/${id}/approve`, fetchOpts('PATCH'));
+    const data = await res.json();
+    if (data.success) { refreshCurrentView(); loadStats(); }
+    else alert(data.error || 'Failed to approve.');
+  } catch (e) { alert('Could not reach server.'); }
+}
+
+let rejectingId = null;
+function openRejectModal(id) {
+  rejectingId = id;
+  document.getElementById('rejectReason').value = '';
+  document.getElementById('rejectModal').classList.add('show');
+}
+function closeRejectModal() {
+  document.getElementById('rejectModal').classList.remove('show');
+  rejectingId = null;
+}
+async function confirmReject() {
+  const reason = document.getElementById('rejectReason').value.trim();
+  try {
+    const res = await fetch(`${API}/admin/bookings/${rejectingId}/reject`, fetchOpts('PATCH', { reason }));
+    const data = await res.json();
+    closeRejectModal();
+    if (data.success) { refreshCurrentView(); loadStats(); }
+    else alert(data.error || 'Failed to reject.');
+  } catch (e) { alert('Could not reach server.'); closeRejectModal(); }
+}
+
+async function completeBooking(id) {
+  try {
+    const res = await fetch(`${API}/admin/bookings/${id}/complete`, fetchOpts('PATCH'));
+    const data = await res.json();
+    if (data.success) { refreshCurrentView(); loadStats(); }
+    else alert(data.error || 'Failed to update.');
+  } catch (e) { alert('Could not reach server.'); }
+}
+
+function refreshCurrentView() {
+  const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+  if (activeTab === 'today') loadToday();
+  if (activeTab === 'bookings') loadBookings();
+}
+
+// ════════════════════════════════════════════════════════════
+// BLOCKED SLOTS
+// ════════════════════════════════════════════════════════════
+async function loadBlockedSlots() {
+  const el = document.getElementById('blockedList');
+  el.innerHTML = '<div class="loading-text">Loading...</div>';
+  try {
+    const res = await fetch(`${API}/admin/blocked-slots`, fetchOpts('GET'));
+    const data = await res.json();
+    if (!data.success || data.blocked_slots.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">🗓</div>No slots blocked.</div>`;
+      return;
+    }
+    el.innerHTML = data.blocked_slots.map(s => `
+      <div class="list-row">
+        <div>
+          <div class="list-row-main"><b>${fmtDate(s.date)}</b> · ${fmtTime(s.start_time)} – ${fmtTime(s.end_time)}</div>
+          <div class="list-row-sub">${s.reason}</div>
+        </div>
+        <button class="btn-danger-text" onclick="deleteBlockedSlot(${s.id})">Remove</button>
+      </div>`).join('');
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Could not reach server.</div>';
+  }
+}
+
+async function addBlockedSlot() {
+  const date   = document.getElementById('blockDate').value;
+  const start  = document.getElementById('blockStart').value;
+  const end    = document.getElementById('blockEnd').value;
+  const reason = document.getElementById('blockReason').value.trim() || 'walk-in';
+  const errEl  = document.getElementById('blockedError');
+  const okEl   = document.getElementById('blockedSuccess');
+  errEl.classList.remove('show'); okEl.classList.remove('show');
+
+  if (!date || !start || !end) {
+    errEl.textContent = 'Please fill in date, start time, and end time.';
+    errEl.classList.add('show');
+    return;
+  }
+  try {
+    const res = await fetch(`${API}/admin/blocked-slots`, fetchOpts('POST', { date, start_time: start, end_time: end, reason }));
+    const data = await res.json();
+    if (data.success) {
+      okEl.textContent = 'Slot blocked successfully.';
+      okEl.classList.add('show');
+      document.getElementById('blockDate').value = '';
+      document.getElementById('blockStart').value = '';
+      document.getElementById('blockEnd').value = '';
+      document.getElementById('blockReason').value = '';
+      loadBlockedSlots();
+    } else {
+      errEl.textContent = data.error || 'Failed to block slot.';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server.';
+    errEl.classList.add('show');
+  }
+}
+
+async function deleteBlockedSlot(id) {
+  try {
+    const res = await fetch(`${API}/admin/blocked-slots/${id}`, fetchOpts('DELETE'));
+    const data = await res.json();
+    if (data.success) loadBlockedSlots();
+    else alert(data.error || 'Failed to remove.');
+  } catch (e) { alert('Could not reach server.'); }
+}
+
+// ════════════════════════════════════════════════════════════
+// HOLIDAYS
+// ════════════════════════════════════════════════════════════
+async function loadHolidays() {
+  const el = document.getElementById('holidaysList');
+  el.innerHTML = '<div class="loading-text">Loading...</div>';
+  try {
+    const res = await fetch(`${API}/admin/holidays`, fetchOpts('GET'));
+    const data = await res.json();
+    if (!data.success || data.holidays.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">🌴</div>No upcoming closures marked.</div>`;
+      return;
+    }
+    el.innerHTML = data.holidays.map(h => `
+      <div class="list-row">
+        <div>
+          <div class="list-row-main"><b>${fmtDate(h.date)}</b></div>
+          <div class="list-row-sub">${h.reason}</div>
+        </div>
+        <button class="btn-danger-text" onclick="deleteHoliday('${h.date}')">Reopen</button>
+      </div>`).join('');
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Could not reach server.</div>';
+  }
+}
+
+async function addHoliday() {
+  const date   = document.getElementById('holidayDate').value;
+  const reason = document.getElementById('holidayReason').value.trim();
+  const errEl  = document.getElementById('holidayError');
+  const okEl   = document.getElementById('holidaySuccess');
+  errEl.classList.remove('show'); okEl.classList.remove('show');
+
+  if (!date || !reason) {
+    errEl.textContent = 'Please fill in both date and reason.';
+    errEl.classList.add('show');
+    return;
+  }
+  try {
+    const res = await fetch(`${API}/admin/holidays`, fetchOpts('POST', { date, reason }));
+    const data = await res.json();
+    if (data.success) {
+      okEl.textContent = 'Marked as closed.';
+      okEl.classList.add('show');
+      document.getElementById('holidayDate').value = '';
+      document.getElementById('holidayReason').value = '';
+      loadHolidays();
+    } else {
+      errEl.textContent = data.error || 'Failed to add holiday.';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server.';
+    errEl.classList.add('show');
+  }
+}
+
+async function deleteHoliday(date) {
+  try {
+    const res = await fetch(`${API}/admin/holidays/${date}`, fetchOpts('DELETE'));
+    const data = await res.json();
+    if (data.success) loadHolidays();
+    else alert(data.error || 'Failed to reopen.');
+  } catch (e) { alert('Could not reach server.'); }
+}
+
+// ════════════════════════════════════════════════════════════
+// SERVICES MANAGEMENT
+// ════════════════════════════════════════════════════════════
+const CATEGORY_ICONS = { hair:'✂️', skin:'✨', makeup:'💄', nails:'💅', waxing:'🧴', threading:'🎯', other:'💁' };
+
+async function loadServicesAdmin() {
+  const el = document.getElementById('servicesList');
+  el.innerHTML = '<div class="loading-text">Loading...</div>';
+  try {
+    const res = await fetch(`${API}/admin/services`, fetchOpts('GET'));
+    const data = await res.json();
+    if (!data.success || data.services.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">💅</div>No services yet. Add one above.</div>`;
+      return;
+    }
+    el.innerHTML = data.services.map(s => `
+      <div class="list-row">
+        <div>
+          <div class="list-row-main">
+            ${CATEGORY_ICONS[s.category] || '💁'} <b>${s.name}</b>
+            <span class="badge ${s.is_active ? 'badge-approved' : 'badge-cancelled'}" style="margin-left:8px;">${s.is_active ? 'Visible' : 'Hidden'}</span>
+          </div>
+          <div class="list-row-sub">${s.category} · ${s.duration_minutes} min ${s.price_min || s.price_max ? `· ₹${s.price_min}–₹${s.price_max} (internal only)` : ''}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-ghost" onclick='openEditServiceModal(${JSON.stringify(s).replace(/'/g,"&apos;")})'>Edit</button>
+          <button class="btn btn-sm ${s.is_active ? 'btn-reject' : 'btn-approve'}" onclick="toggleService(${s.id})">${s.is_active ? 'Hide' : 'Show'}</button>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Could not reach server.</div>';
+  }
+}
+
+async function addService() {
+  const name     = document.getElementById('svcName').value.trim();
+  const category = document.getElementById('svcCategory').value;
+  const duration = parseInt(document.getElementById('svcDuration').value, 10);
+  const priceMin = parseInt(document.getElementById('svcPriceMin').value, 10) || 0;
+  const priceMax = parseInt(document.getElementById('svcPriceMax').value, 10) || 0;
+  const errEl = document.getElementById('serviceError');
+  const okEl  = document.getElementById('serviceSuccess');
+  errEl.classList.remove('show'); okEl.classList.remove('show');
+
+  if (!name || !duration) {
+    errEl.textContent = 'Please enter a service name and duration.';
+    errEl.classList.add('show');
+    return;
+  }
+  try {
+    const res = await fetch(`${API}/admin/services`, fetchOpts('POST', {
+      name, category, duration_minutes: duration, price_min: priceMin, price_max: priceMax,
+    }));
+    const data = await res.json();
+    if (data.success) {
+      okEl.textContent = `"${name}" added and is now visible to customers.`;
+      okEl.classList.add('show');
+      document.getElementById('svcName').value = '';
+      document.getElementById('svcDuration').value = '';
+      document.getElementById('svcPriceMin').value = '';
+      document.getElementById('svcPriceMax').value = '';
+      loadServicesAdmin();
+    } else {
+      errEl.textContent = data.error || 'Failed to add service.';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server.';
+    errEl.classList.add('show');
+  }
+}
+
+async function toggleService(id) {
+  try {
+    const res = await fetch(`${API}/admin/services/${id}/toggle`, fetchOpts('PATCH'));
+    const data = await res.json();
+    if (data.success) loadServicesAdmin();
+    else alert(data.error || 'Failed to update.');
+  } catch (e) { alert('Could not reach server.'); }
+}
+
+let editingServiceId = null;
+function openEditServiceModal(svc) {
+  editingServiceId = svc.id;
+  document.getElementById('editSvcName').value     = svc.name;
+  document.getElementById('editSvcCategory').value  = svc.category;
+  document.getElementById('editSvcDuration').value  = svc.duration_minutes;
+  document.getElementById('editSvcPriceMin').value  = svc.price_min;
+  document.getElementById('editSvcPriceMax').value  = svc.price_max;
+  document.getElementById('editServiceError').classList.remove('show');
+  document.getElementById('editServiceModal').classList.add('show');
+}
+function closeEditServiceModal() {
+  document.getElementById('editServiceModal').classList.remove('show');
+  editingServiceId = null;
+}
+async function saveServiceEdit() {
+  const name     = document.getElementById('editSvcName').value.trim();
+  const category = document.getElementById('editSvcCategory').value;
+  const duration = parseInt(document.getElementById('editSvcDuration').value, 10);
+  const priceMin = parseInt(document.getElementById('editSvcPriceMin').value, 10) || 0;
+  const priceMax = parseInt(document.getElementById('editSvcPriceMax').value, 10) || 0;
+  const errEl = document.getElementById('editServiceError');
+  errEl.classList.remove('show');
+
+  if (!name || !duration) {
+    errEl.textContent = 'Name and duration are required.';
+    errEl.classList.add('show');
+    return;
+  }
+  try {
+    const res = await fetch(`${API}/admin/services/${editingServiceId}`, fetchOpts('PATCH', {
+      name, category, duration_minutes: duration, price_min: priceMin, price_max: priceMax,
+    }));
+    const data = await res.json();
+    if (data.success) {
+      closeEditServiceModal();
+      loadServicesAdmin();
+    } else {
+      errEl.textContent = data.error || 'Failed to update.';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server.';
+    errEl.classList.add('show');
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// CHANGE PASSWORD
+// ════════════════════════════════════════════════════════════
+function openPasswordModal() {
+  document.getElementById('pwCurrent').value = '';
+  document.getElementById('pwNew').value = '';
+  document.getElementById('pwConfirm').value = '';
+  document.getElementById('pwError').classList.remove('show');
+  document.getElementById('pwSuccess').classList.remove('show');
+  document.getElementById('passwordModal').classList.add('show');
+}
+function closePasswordModal() {
+  document.getElementById('passwordModal').classList.remove('show');
+}
+async function submitChangePassword() {
+  const current_password = document.getElementById('pwCurrent').value;
+  const new_password     = document.getElementById('pwNew').value;
+  const confirm_password  = document.getElementById('pwConfirm').value;
+  const errEl = document.getElementById('pwError');
+  const okEl  = document.getElementById('pwSuccess');
+  errEl.classList.remove('show'); okEl.classList.remove('show');
+
+  if (!current_password || !new_password || !confirm_password) {
+    errEl.textContent = 'Please fill in all fields.';
+    errEl.classList.add('show');
+    return;
+  }
+  if (new_password !== confirm_password) {
+    errEl.textContent = 'New passwords do not match.';
+    errEl.classList.add('show');
+    return;
+  }
+  try {
+    const res = await fetch(`${API}/admin/auth/change-password`, fetchOpts('POST', { current_password, new_password, confirm_password }));
+    const data = await res.json();
+    if (data.success) {
+      okEl.textContent = 'Password changed! Logging you out...';
+      okEl.classList.add('show');
+      setTimeout(() => { closePasswordModal(); showLogin(); }, 1800);
+    } else {
+      errEl.textContent = data.error || 'Failed to change password.';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server.';
+    errEl.classList.add('show');
+  }
+}
+</script>
+</body>
+</html>

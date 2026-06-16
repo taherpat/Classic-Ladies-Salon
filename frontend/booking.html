@@ -511,10 +511,6 @@
       <div class="step-circle">3</div>
       <div class="step-label">Details</div>
     </div>
-    <div class="progress-step" id="ps-4">
-      <div class="step-circle">4</div>
-      <div class="step-label">Verify</div>
-    </div>
     <div class="progress-step" id="ps-5">
       <div class="step-circle">✓</div>
       <div class="step-label">Done</div>
@@ -616,45 +612,14 @@
       <textarea class="form-input" id="inp-notes" placeholder="Any allergies, preferences, or requests..."></textarea>
     </div>
 
+    <div class="alert info visible" style="margin-top:4px;">
+      ℹ️ After you submit, Priyanka will call you on WhatsApp/phone to confirm your appointment before it's finalized.
+    </div>
+
     <div class="step-nav">
       <button class="btn-back" onclick="goStep(2)">← Back</button>
-      <button class="btn-next" id="btn-3-next" onclick="handleSendOtp()">
-        Send OTP on WhatsApp →
-      </button>
-    </div>
-  </div>
-
-  <!-- ── STEP 4: OTP ── -->
-  <div class="step-panel" id="step-4">
-    <div class="otp-hero">
-      <div class="otp-icon">📲</div>
-      <h2 class="step-heading">Verify <em>Your Number</em></h2>
-      <p class="otp-sent-to">We've sent a 6-digit code to <strong id="otp-phone-display">+91 XXXXXXXXXX</strong></p>
-      <p class="otp-note">Check your WhatsApp messages · Valid for 10 minutes</p>
-    </div>
-
-    <div class="alert error" id="otp-error"></div>
-    <div class="alert info"  id="otp-info"></div>
-
-    <div class="otp-inputs">
-      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-0">
-      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-1">
-      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-2">
-      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-3">
-      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-4">
-      <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" id="otp-5">
-    </div>
-
-    <div class="otp-resend">
-      Didn't receive it? &nbsp;
-      <button id="resendBtn" onclick="handleResendOtp()" disabled>Resend OTP</button>
-      <span id="resendTimer"> (wait <span id="resendCount">30</span>s)</span>
-    </div>
-
-    <div class="step-nav">
-      <button class="btn-back" onclick="goStep(3)">← Back</button>
-      <button class="btn-next" id="btn-4-next" onclick="handleVerifyOtp()">
-        Confirm Booking →
+      <button class="btn-next" id="btn-3-next" onclick="handleSubmitBooking()">
+        Submit Booking Request →
       </button>
     </div>
   </div>
@@ -698,10 +663,14 @@
         </div>
       </div>
 
+      <p style="font-size:12.5px;color:var(--text-light);margin-bottom:18px;">
+        ✅ The salon has already been notified automatically — no need to send anything yourself.
+      </p>
+
       <div class="confirmed-actions">
         <a href="#" class="btn-wa-confirm" id="wa-confirm-btn" target="_blank">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
-          Send to Salon on WhatsApp
+          Message the Salon on WhatsApp
         </a>
         <button class="btn-new-booking" onclick="resetBooking()">Book Another Appointment</button>
       </div>
@@ -764,7 +733,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     loadServices();
     setupDateInput();
-    setupOtpInputs();
   });
 
   // ─────────────────────────────────────────────
@@ -868,27 +836,53 @@
     section.style.display = 'block';
     container.innerHTML = '<div class="slots-loading">⏳ Checking availability...</div>';
 
-    let bookedSlots = [];
+    // null = API unreachable → fall back to showing everything enabled (best effort)
+    // array = exact list of bookable slot labels returned by the backend
+    let availableSlots = null;
+    let closedReason  = null; // salon fully closed this date (Thursday / holiday)
+    let noSlotsReason = null; // salon open, but nothing bookable left (e.g. past closing today)
+
     try {
       const sid = state.selectedService?.id;
       const res = await fetch(`${API}/public/slots?date=${date}&service_id=${sid}`);
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data.slots)) {
-          bookedSlots = data.slots.filter(s => !s.available).map(s => s.time);
+        if (data.open === false) {
+          closedReason = data.reason || 'The salon is closed on this date.';
+          availableSlots = [];
+        } else if (Array.isArray(data.slots)) {
+          availableSlots = data.slots.filter(s => s.available).map(s => s.display);
+          if (availableSlots.length === 0) {
+            noSlotsReason = 'No more slots available for this date. Please choose another day.';
+          }
+        } else {
+          availableSlots = [];
         }
       }
-    } catch (e) { /* API stub — show all slots available */ }
+    } catch (e) { /* leave availableSlots as null — API unreachable, fall back */ }
 
-    renderSlots(bookedSlots);
+    renderSlots(availableSlots, { closedReason, noSlotsReason });
   }
 
-  function renderSlots(booked = []) {
+  function renderSlots(available, reasons = {}) {
     const container = document.getElementById('slotsContainer');
+    const { closedReason, noSlotsReason } = reasons;
+
+    // Salon fully closed this date — no point showing 19 crossed-out buttons
+    if (closedReason) {
+      container.innerHTML = `<div class="slots-empty">🚪 ${closedReason}</div>`;
+      document.getElementById('btn-2-next').disabled = true;
+      return;
+    }
+
     if (ALL_SLOTS.length === 0) {
       container.innerHTML = '<div class="slots-empty">No slots available for this date. Please try another day.</div>';
       return;
     }
+
+    const banner = noSlotsReason
+      ? `<div class="slots-empty" style="margin-bottom:16px;">⏰ ${noSlotsReason}</div>`
+      : '';
 
     const grid = document.createElement('div');
     grid.className = 'slots-grid';
@@ -896,7 +890,10 @@
       const btn = document.createElement('button');
       btn.className = 'slot-btn';
       btn.textContent = slot;
-      if (booked.includes(slot)) { btn.disabled = true; }
+      // available === null → API unreachable, fall back to enabling everything
+      // available === array → only enable slots the backend explicitly returned as available
+      const isEnabled = available === null || available.includes(slot);
+      if (!isEnabled) { btn.disabled = true; }
       else {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
@@ -908,50 +905,8 @@
       if (state.selectedSlot === slot) btn.classList.add('selected');
       grid.appendChild(btn);
     });
-    container.innerHTML = '';
+    container.innerHTML = banner;
     container.appendChild(grid);
-  }
-
-  // ─────────────────────────────────────────────
-  // OTP INPUTS — auto-advance on digit entry
-  // ─────────────────────────────────────────────
-  function setupOtpInputs() {
-    const inputs = document.querySelectorAll('.otp-digit');
-    inputs.forEach((inp, i) => {
-      inp.addEventListener('input', () => {
-        inp.value = inp.value.replace(/\D/, '');
-        if (inp.value) {
-          inp.classList.add('filled');
-          if (i < inputs.length - 1) inputs[i + 1].focus();
-        } else {
-          inp.classList.remove('filled');
-        }
-      });
-      inp.addEventListener('keydown', e => {
-        if (e.key === 'Backspace' && !inp.value && i > 0) inputs[i - 1].focus();
-      });
-      // Handle paste of full OTP
-      inp.addEventListener('paste', e => {
-        const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g,'');
-        if (pasted.length === 6) {
-          e.preventDefault();
-          inputs.forEach((inp2, j) => {
-            inp2.value = pasted[j] || '';
-            inp2.classList.toggle('filled', !!inp2.value);
-          });
-          inputs[5].focus();
-        }
-      });
-    });
-  }
-
-  function getOtpValue() {
-    return Array.from(document.querySelectorAll('.otp-digit')).map(i => i.value).join('');
-  }
-
-  function clearOtp() {
-    document.querySelectorAll('.otp-digit').forEach(i => { i.value = ''; i.classList.remove('filled'); });
-    document.getElementById('otp-0').focus();
   }
 
   // ─────────────────────────────────────────────
@@ -973,23 +928,25 @@
     document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
     document.getElementById(`step-${n}`).classList.add('active');
 
-    // Update progress indicators
-    for (let i = 1; i <= 5; i++) {
+    // Update progress indicators — steps are 1, 2, 3, 5 (no step 4 / OTP)
+    [1, 2, 3, 5].forEach(i => {
       const el = document.getElementById(`ps-${i}`);
-      el.classList.remove('active','done');
+      el.classList.remove('active', 'done');
       if (i < n) el.classList.add('done');
       if (i === n) el.classList.add('active');
-    }
+    });
 
     state.step = n;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   // ─────────────────────────────────────────────
-  // SEND OTP
+  // SUBMIT BOOKING — OTP step removed for now (Twilio sandbox can't reach
+  // real customer numbers yet). Owner calls to confirm instead — see
+  // README "Known Limitations". Re-enable the OTP step once WhatsApp
+  // Business API is approved (Phase 6).
   // ─────────────────────────────────────────────
-  async function handleSendOtp() {
-    // Validate details form
+  async function handleSubmitBooking() {
     const name  = document.getElementById('inp-name').value.trim();
     const phone = document.getElementById('inp-phone').value.trim().replace(/\D/,'');
     const notes = document.getElementById('inp-notes').value.trim();
@@ -999,6 +956,7 @@
     document.getElementById('err-phone').classList.remove('visible');
     document.getElementById('inp-name').classList.remove('error');
     document.getElementById('inp-phone').classList.remove('error');
+    document.getElementById('details-error').classList.remove('visible');
 
     if (!name) {
       document.getElementById('err-name').classList.add('visible');
@@ -1016,131 +974,56 @@
     state.phone = phone;
     state.notes = notes;
 
-    // Disable button while sending
+    await finalizeBooking(null); // no OTP token — owner confirms by phone call
+  }
+
+  // ─────────────────────────────────────────────
+  // FINALIZE BOOKING
+  // token: a real verified_token JWT if OTP is ever re-enabled, or null
+  // ─────────────────────────────────────────────
+  async function finalizeBooking(token) {
     const btn = document.getElementById('btn-3-next');
+    const errEl = document.getElementById('details-error');
     btn.disabled = true;
-    btn.textContent = 'Sending OTP...';
+    btn.textContent = 'Submitting...';
 
-    try {
-      const res = await fetch(`${API}/public/otp/send`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone }),
-      });
-      // Whether API is live or stub, advance to OTP step
-    } catch(e) { /* API not live yet — advance anyway for UI testing */ }
+    const payload = {
+      name:       state.name,
+      phone:      state.phone,
+      service_id: state.selectedService?.id,
+      date:       state.selectedDate,
+      start_time: state.selectedSlot,
+      notes:      state.notes,
+    };
+    if (token) payload.verified_token = token;
 
-    btn.disabled = false;
-    btn.textContent = 'Send OTP on WhatsApp →';
-
-    // Show OTP step
-    document.getElementById('otp-phone-display').textContent = `+91 ${phone.slice(0,5)} ${phone.slice(5)}`;
-    goStep(4);
-    startResendTimer();
-    setTimeout(() => document.getElementById('otp-0').focus(), 300);
-  }
-
-  // ─────────────────────────────────────────────
-  // RESEND TIMER
-  // ─────────────────────────────────────────────
-  function startResendTimer() {
-    let count = 30;
-    const btn = document.getElementById('resendBtn');
-    const counter = document.getElementById('resendCount');
-    const timerEl = document.getElementById('resendTimer');
-    btn.disabled = true;
-    timerEl.style.display = 'inline';
-    counter.textContent = count;
-    clearInterval(state.resendTimer);
-    state.resendTimer = setInterval(() => {
-      count--;
-      counter.textContent = count;
-      if (count <= 0) {
-        clearInterval(state.resendTimer);
-        btn.disabled = false;
-        timerEl.style.display = 'none';
-      }
-    }, 1000);
-  }
-
-  async function handleResendOtp() {
-    document.getElementById('otp-info').textContent = 'New OTP sent to your WhatsApp!';
-    document.getElementById('otp-info').classList.add('visible');
-    setTimeout(() => document.getElementById('otp-info').classList.remove('visible'), 4000);
-    clearOtp();
-    startResendTimer();
-    try {
-      await fetch(`${API}/public/otp/send`, {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ phone: state.phone }),
-      });
-    } catch(e) {}
-  }
-
-  // ─────────────────────────────────────────────
-  // VERIFY OTP & CREATE BOOKING
-  // ─────────────────────────────────────────────
-  async function handleVerifyOtp() {
-    const otp = getOtpValue();
-    const errEl = document.getElementById('otp-error');
-    errEl.classList.remove('visible');
-
-    if (otp.length !== 6) {
-      errEl.textContent = 'Please enter the full 6-digit code.';
-      errEl.classList.add('visible');
-      return;
-    }
-
-    const btn = document.getElementById('btn-4-next');
-    btn.disabled = true;
-    btn.textContent = 'Verifying...';
-
-    let verifiedToken = null;
-    try {
-      const vRes = await fetch(`${API}/public/otp/verify`, {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ phone: state.phone, code: otp }),
-      });
-      const vData = await vRes.json();
-      if (vData.success) verifiedToken = vData.verified_token || 'stub-token';
-      else {
-        errEl.textContent = 'Incorrect OTP. Please try again.';
-        errEl.classList.add('visible');
-        btn.disabled = false;
-        btn.textContent = 'Confirm Booking →';
-        return;
-      }
-    } catch(e) {
-      // API stub — allow through for UI testing
-      verifiedToken = 'stub-token';
-    }
-
-    state.verifiedToken = verifiedToken;
-    btn.textContent = 'Creating booking...';
-
-    // Create booking
-    let bookingRef = 'CLS-' + Math.floor(Math.random() * 900 + 100);
     try {
       const bRes = await fetch(`${API}/public/bookings`, {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({
-          name:           state.name,
-          phone:          state.phone,
-          service_id:     state.selectedService?.id,
-          date:           state.selectedDate,
-          start_time:     state.selectedSlot,
-          notes:          state.notes,
-          verified_token: verifiedToken,
-        }),
+        body: JSON.stringify(payload),
       });
       const bData = await bRes.json();
-      if (bData.booking_ref) bookingRef = bData.booking_ref;
-    } catch(e) { /* stub — use generated ref */ }
 
-    state.bookingRef = bookingRef;
-    btn.disabled = false;
-    btn.textContent = 'Confirm Booking →';
-    showConfirmation();
+      if (!bData.success) {
+        errEl.textContent = bData.error || 'Could not create booking. Please try again.';
+        errEl.classList.add('visible');
+        btn.disabled = false;
+        btn.textContent = 'Submit Booking Request →';
+        return;
+      }
+
+      state.bookingRef  = bData.booking_ref;
+      state.otpVerified  = !!token;
+      btn.disabled = false;
+      btn.textContent = 'Submit Booking Request →';
+      showConfirmation();
+
+    } catch (e) {
+      errEl.textContent = "Couldn't reach the server. Please check your connection and try again.";
+      errEl.classList.add('visible');
+      btn.disabled = false;
+      btn.textContent = 'Submit Booking Request →';
+    }
   }
 
   // ─────────────────────────────────────────────
@@ -1155,8 +1038,9 @@
     document.getElementById('conf-time').textContent    = state.selectedSlot || '—';
     document.getElementById('conf-phone').textContent   = `+91 ${state.phone}`;
 
-    // WhatsApp message to owner
-    const msg = `📋 *New Booking — ${state.bookingRef}*\n\n👤 *Name:* ${state.name}\n📞 *Phone:* +91${state.phone}\n💅 *Service:* ${state.selectedService?.name}\n📅 *Date:* ${formattedDate}\n🕐 *Time:* ${state.selectedSlot}\n\n_Booked via Classic Ladies Salon website_`;
+    // The owner is already notified automatically — this button is just a
+    // convenient way for the customer to ask a quick question if needed.
+    const msg = `Hi! I just booked an appointment (${state.bookingRef}) on your website. Just confirming you received it!`;
     document.getElementById('wa-confirm-btn').href =
       `https://wa.me/${OWNER_PHONE}?text=${encodeURIComponent(msg)}`;
 
@@ -1184,7 +1068,6 @@
     document.getElementById('inp-notes').value = '';
     document.getElementById('slotsSection').style.display = 'none';
     document.getElementById('btn-1-next').disabled = true;
-    clearOtp();
     renderServices('all');
     goStep(1);
   }

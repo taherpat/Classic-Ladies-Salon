@@ -35,4 +35,10 @@ router.post('/holidays',          adminController.addHoliday);
 router.get('/holidays',           adminController.getHolidays);
 router.delete('/holidays/:date',  adminController.removeHoliday);
 
+// Services — owner can add/edit/hide services without affecting past bookings
+router.get('/services',              adminController.getServicesAdmin);
+router.post('/services',             adminController.createService);
+router.patch('/services/:id',        adminController.updateService);
+router.patch('/services/:id/toggle', adminController.toggleServiceActive);
+
 module.exports = router;

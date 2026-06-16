@@ -48,6 +48,24 @@ const resetOwnerPasswordSchema = z.object({
   confirm_password: z.string().min(1),
 });
 
+// Phase 5 — Service management
+const createServiceSchema = z.object({
+  name:             z.string().min(2, 'Name must be at least 2 characters').max(100).trim(),
+  category:         z.string().min(1, 'Category required').max(50).trim().toLowerCase(),
+  duration_minutes: z.number({ invalid_type_error: 'Duration must be a number' }).int().positive(),
+  price_min:        z.number().int().nonnegative().optional().default(0),
+  price_max:        z.number().int().nonnegative().optional().default(0),
+});
+
+// All fields optional — partial update (owner can edit just one field at a time)
+const updateServiceSchema = z.object({
+  name:             z.string().min(2).max(100).trim().optional(),
+  category:         z.string().min(1).max(50).trim().toLowerCase().optional(),
+  duration_minutes: z.number().int().positive().optional(),
+  price_min:        z.number().int().nonnegative().optional(),
+  price_max:        z.number().int().nonnegative().optional(),
+});
+
 module.exports = {
   createBookingSchema,
   sendOtpSchema,
@@ -57,4 +75,6 @@ module.exports = {
   addHolidaySchema,
   changePasswordSchema,
   resetOwnerPasswordSchema,
+  createServiceSchema,
+  updateServiceSchema,
 };
