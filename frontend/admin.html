@@ -956,6 +956,7 @@ async function loadServicesAdmin() {
         <div style="display:flex;gap:8px;">
           <button class="btn btn-sm btn-ghost" onclick='openEditServiceModal(${JSON.stringify(s).replace(/'/g,"&apos;")})'>Edit</button>
           <button class="btn btn-sm ${s.is_active ? 'btn-reject' : 'btn-approve'}" onclick="toggleService(${s.id})">${s.is_active ? 'Hide' : 'Show'}</button>
+          <button class="btn-danger-text" onclick="deleteService(${s.id}, '${s.name.replace(/'/g,"&apos;")}')">Delete</button>
         </div>
       </div>`).join('');
   } catch (e) {
@@ -1007,6 +1008,21 @@ async function toggleService(id) {
     const data = await res.json();
     if (data.success) loadServicesAdmin();
     else alert(data.error || 'Failed to update.');
+  } catch (e) { alert('Could not reach server.'); }
+}
+
+async function deleteService(id, name) {
+  if (!confirm(`Permanently delete "${name}"? This can't be undone.`)) return;
+  try {
+    const res = await fetch(`${API}/admin/services/${id}`, fetchOpts('DELETE'));
+    const data = await res.json();
+    if (data.success) {
+      loadServicesAdmin();
+    } else {
+      // Backend blocks deletion if this service has booking history —
+      // shows exactly how many bookings reference it instead of failing silently
+      alert(data.error || 'Failed to delete.');
+    }
   } catch (e) { alert('Could not reach server.'); }
 }
 

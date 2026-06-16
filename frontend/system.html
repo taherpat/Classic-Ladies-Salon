@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Access — Classic Ladies Salon</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --teal:        #2D7D8C;
+  --teal-dark:   #1E5F6C;
+  --teal-deeper: #14434F;
+  --teal-light:  #5BA8B5;
+  --teal-pale:   #EBF5F7;
+  --cream:       #FAF7F2;
+  --gold:        #C9A84C;
+  --gold-light:  #E8D08A;
+  --slate:       #4A4A52;
+  --text:        #2C2C2C;
+  --text-light:  #7A7A7A;
+  --white:       #FFFFFF;
+  --green:       #1E7E5A;
+  --green-bg:    #EAF8F1;
+  --amber:       #B45309;
+  --amber-bg:    #FFF7E8;
+  --red:         #C0392B;
+  --red-bg:      #FDF0EE;
+  --border:      #E7E2DA;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Jost',sans-serif;background:linear-gradient(165deg,#1A1D22 0%,#23262C 55%,#1A1D22 100%);color:var(--text);min-height:100vh;}
+h1,h2,h3{font-family:'Cormorant Garamond',serif;}
+button{font-family:inherit;cursor:pointer;}
+input,select{font-family:inherit;}
+
+/* LOGIN */
+#loginScreen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(150deg,#1F2329 0%,var(--slate) 60%,#2A2E36 100%);
+  padding:24px;
+}
+.login-card{background:#fff;border-radius:16px;padding:44px 36px;max-width:380px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,0.3);}
+.login-logo{text-align:center;margin-bottom:8px;}
+.login-logo .main{font-size:28px;font-weight:600;letter-spacing:3px;color:var(--slate);text-transform:uppercase;}
+.login-logo .sub{font-size:10px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;display:block;margin-top:4px;font-weight:600;}
+.login-title{text-align:center;font-size:12px;color:var(--text-light);letter-spacing:1px;margin:16px 0 26px;text-transform:uppercase;}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--slate);margin-bottom:6px;}
+.field input,.field select{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;color:var(--text);outline:none;transition:border-color .2s;}
+.field input:focus,.field select:focus{border-color:var(--slate);}
+.pw-wrapper{position:relative;}
+.pw-wrapper input{padding-right:42px;}
+.pw-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;padding:4px;color:var(--text-light);line-height:1;}
+.pw-toggle:hover{color:var(--slate);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:8px;font-weight:600;letter-spacing:.5px;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--slate);color:#fff;padding:13px 20px;width:100%;font-size:14px;}
+.btn-primary:hover{background:#37373E;}
+.btn-primary:disabled{background:#bbb;cursor:not-allowed;}
+.btn-ghost{background:transparent;color:var(--slate);border:1.5px solid var(--border);padding:10px 16px;font-size:13px;}
+.btn-ghost:hover{border-color:var(--slate);}
+.btn-sm{padding:8px 16px;font-size:12.5px;border-radius:6px;}
+.btn-gold{background:var(--gold);color:#fff;}
+.btn-gold:hover{background:#B8963F;}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1.5px solid #F3CFC9;}
+.btn-danger:hover{background:#FAD9D2;}
+.error-box{background:var(--red-bg);color:var(--red);border:1px solid #F3CFC9;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:16px;display:none;}
+.error-box.show{display:block;}
+.success-box{background:var(--green-bg);color:var(--green);border:1px solid #B7E4CC;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:16px;display:none;}
+.success-box.show{display:block;}
+.hint{text-align:center;font-size:11px;color:#BBB;margin-top:18px;}
+
+/* DASHBOARD SHELL */
+#dashboard{display:none;}
+#dashboard.show{display:block;}
+.topbar{background:#1F2329;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;border-bottom:1px solid rgba(201,168,76,0.25);}
+.topbar-logo{display:flex;align-items:center;gap:10px;}
+.topbar-logo .main{font-size:18px;font-weight:600;letter-spacing:2px;color:#fff;text-transform:uppercase;}
+.badge-maintainer{font-size:9.5px;letter-spacing:1.5px;color:#1F2329;background:var(--gold);padding:3px 10px;border-radius:20px;font-weight:700;text-transform:uppercase;}
+.topbar-actions .btn-ghost{color:#fff;border-color:rgba(255,255,255,.25);}
+.topbar-actions .btn-ghost:hover{border-color:var(--gold-light);color:var(--gold-light);}
+
+.container{max-width:980px;margin:0 auto;padding:28px 24px 60px;}
+
+.card{background:#fff;border:1px solid var(--border);border-top:3px solid var(--gold);border-radius:14px;padding:24px;margin-bottom:24px;box-shadow:0 10px 30px rgba(0,0,0,0.3);}
+.card h2{font-size:21px;color:var(--slate);font-weight:500;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+
+/* Owner status grid */
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:18px;margin-bottom:20px;}
+.status-item .label{font-size:10.5px;color:var(--text-light);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.status-item .value{font-size:16px;color:var(--text);font-weight:500;}
+.status-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:12.5px;font-weight:600;}
+.status-pill.locked{background:var(--red-bg);color:var(--red);}
+.status-pill.active{background:var(--green-bg);color:var(--green);}
+.card-actions{display:flex;gap:10px;flex-wrap:wrap;}
+
+/* Audit log */
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;}
+.filter-bar input,.filter-bar select{padding:8px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;color:var(--text);outline:none;}
+.list-row{background:#fdfcfa;border:1px solid var(--border);border-radius:10px;padding:13px 16px;margin-bottom:10px;}
+.list-row-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.list-row-actor{font-weight:600;color:var(--slate);font-size:13.5px;}
+.role-badge{font-size:10px;padding:2px 8px;border-radius:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.role-badge.owner{background:var(--teal-pale);color:var(--teal-dark);}
+.role-badge.maintainer{background:#FFF1D6;color:var(--gold);}
+.list-row-time{font-size:11.5px;color:#AAA;}
+.list-row-action{font-size:13px;color:var(--text);}
+.list-row-detail{font-size:12px;color:var(--text-light);margin-top:2px;}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-light);background:#fff;border:1.5px dashed var(--border);border-radius:12px;}
+.loading-text{text-align:center;padding:30px;color:var(--text-light);font-size:13px;}
+.pagination{display:flex;justify-content:center;gap:6px;margin-top:18px;}
+.page-btn{width:32px;height:32px;border-radius:7px;border:1.5px solid var(--border);background:#fff;font-size:13px;color:var(--text);display:flex;align-items:center;justify-content:center;}
+.page-btn.active{background:var(--slate);color:#fff;border-color:var(--slate);}
+.page-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#fff;border-radius:14px;padding:28px;max-width:400px;width:100%;}
+.modal-box h3{font-size:21px;color:var(--slate);margin-bottom:18px;}
+.modal-actions{display:flex;gap:10px;margin-top:20px;}
+.modal-actions .btn{flex:1;}
+
+@media (max-width:600px){
+  .topbar{padding:12px 16px;}
+  .container{padding:20px 14px 50px;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="main">Classic Salon</span>
+      <span class="sub">System Access</span>
+    </div>
+    <div class="login-title">Maintainer Only</div>
+    <div class="error-box" id="loginError"></div>
+    <div class="field">
+      <label for="loginUsername">Username</label>
+      <input type="text" id="loginUsername" autocomplete="username" placeholder="Enter username">
+    </div>
+    <div class="field">
+      <label for="loginPassword">Password</label>
+      <div class="pw-wrapper">
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Enter password">
+        <button type="button" class="pw-toggle" onclick="togglePw('loginPassword', this)">👁️</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="loginBtn" onclick="handleLogin()">Log In</button>
+    <p class="hint">Hidden URL — never linked from the public site</p>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <span class="main">Classic Salon</span>
+      <span class="badge-maintainer">Maintainer</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" onclick="handleLogout()">↪ Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- OWNER STATUS -->
+    <div class="card">
+      <h2>Owner Account</h2>
+      <div class="error-box" id="ownerError"></div>
+      <div class="success-box" id="ownerSuccess"></div>
+      <div id="ownerStatusBox"><div class="loading-text">Loading...</div></div>
+    </div>
+
+    <!-- AUDIT LOGS -->
+    <div class="card">
+      <h2>Audit Logs</h2>
+      <div class="filter-bar">
+        <input type="text" id="filterActor" placeholder="Actor (username)">
+        <select id="filterRole">
+          <option value="">All Roles</option>
+          <option value="owner">Owner</option>
+          <option value="maintainer">Maintainer</option>
+        </select>
+        <input type="text" id="filterAction" placeholder="Action (e.g. login)">
+        <button class="btn btn-ghost btn-sm" onclick="auditState.page=1;loadAuditLogs();">Filter</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('filterActor').value='';document.getElementById('filterRole').value='';document.getElementById('filterAction').value='';auditState.page=1;loadAuditLogs();">Clear</button>
+      </div>
+      <div id="auditList"><div class="loading-text">Loading...</div></div>
+      <div class="pagination" id="auditPagination"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- RESET PASSWORD MODAL -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal-box">
+    <h3>Reset Owner Password</h3>
+    <div class="error-box" id="resetError"></div>
+    <div class="field">
+      <label>New Password</label>
+      <div class="pw-wrapper">
+        <input type="password" id="resetNew">
+        <button type="button" class="pw-toggle" onclick="togglePw('resetNew', this)">👁️</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Confirm New Password</label>
+      <div class="pw-wrapper">
+        <input type="password" id="resetConfirm">
+        <button type="button" class="pw-toggle" onclick="togglePw('resetConfirm', this)">👁️</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeResetModal()">Cancel</button>
+      <button class="btn btn-primary" style="width:auto;" onclick="submitResetPassword()">Reset Password</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3001/api'; // change to Railway URL when deployed
+
+const fetchOpts = (method, body) => ({
+  method,
+  credentials: 'include', // sends/receives the cls_system_token cookie
+  headers: { 'Content-Type': 'application/json' },
+  ...(body ? { body: JSON.stringify(body) } : {}),
+});
+
+function togglePw(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  btn.textContent = showing ? '👁️' : '🙈';
+}
+
+// ── AUTH ──────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  checkAuth();
+  document.getElementById('loginPassword')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLogin();
+  });
+});
+
+async function checkAuth() {
+  try {
+    const res = await fetch(`${API}/system/auth/me`, fetchOpts('GET'));
+    if (res.ok) showDashboard(); else showLogin();
+  } catch (e) { showLogin(); }
+}
+function showLogin() {
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('dashboard').classList.remove('show');
+}
+function showDashboard() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('dashboard').classList.add('show');
+  loadOwnerStatus();
+  loadAuditLogs();
+}
+
+async function handleLogin() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.classList.remove('show');
+  if (!username || !password) {
+    errEl.textContent = 'Please enter both username and password.';
+    errEl.classList.add('show');
+    return;
+  }
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Logging in...';
+  try {
+    const res = await fetch(`${API}/system/auth/login`, fetchOpts('POST', { username, password }));
+    const data = await res.json();
+    if (data.success) showDashboard();
+    else { errEl.textContent = data.error || 'Login failed.'; errEl.classList.add('show'); }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server. Is the backend running?';
+    errEl.classList.add('show');
+  }
+  btn.disabled = false; btn.textContent = 'Log In';
+}
+
+async function handleLogout() {
+  await fetch(`${API}/system/auth/logout`, fetchOpts('POST'));
+  showLogin();
+}
+
+// ── OWNER STATUS ──────────────────────────────────────────────
+async function loadOwnerStatus() {
+  const el = document.getElementById('ownerStatusBox');
+  el.innerHTML = '<div class="loading-text">Loading...</div>';
+  document.getElementById('ownerError').classList.remove('show');
+  document.getElementById('ownerSuccess').classList.remove('show');
+  try {
+    const res = await fetch(`${API}/system/owner/status`, fetchOpts('GET'));
+    const data = await res.json();
+    if (!data.success) {
+      el.innerHTML = `<div class="empty-state">${data.error || 'Could not load owner status.'}</div>`;
+      return;
+    }
+    const o = data.owner;
+    el.innerHTML = `
+      <div class="status-grid">
+        <div class="status-item">
+          <div class="label">Username</div>
+          <div class="value">${o.username}</div>
+        </div>
+        <div class="status-item">
+          <div class="label">Status</div>
+          <div class="value">
+            ${o.is_locked
+              ? `<span class="status-pill locked">🔒 Locked (${o.minutes_left} min left)</span>`
+              : `<span class="status-pill active">✅ Active</span>`}
+          </div>
+        </div>
+        <div class="status-item">
+          <div class="label">Failed Attempts</div>
+          <div class="value">${o.failed_attempts}</div>
+        </div>
+        <div class="status-item">
+          <div class="label">Last Login</div>
+          <div class="value">${o.last_login || '—'}</div>
+        </div>
+        <div class="status-item">
+          <div class="label">Last Updated</div>
+          <div class="value">${o.last_updated || '—'}</div>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-sm btn-gold" onclick="openResetModal()">🔑 Reset Password</button>
+        ${o.is_locked ? `<button class="btn btn-sm btn-danger" onclick="unlockOwner()">🔓 Unlock Account</button>` : ''}
+      </div>`;
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Could not reach server.</div>';
+  }
+}
+
+async function unlockOwner() {
+  const errEl = document.getElementById('ownerError');
+  const okEl  = document.getElementById('ownerSuccess');
+  errEl.classList.remove('show'); okEl.classList.remove('show');
+  try {
+    const res = await fetch(`${API}/system/owner/unlock`, fetchOpts('POST'));
+    const data = await res.json();
+    if (data.success) {
+      okEl.textContent = data.message || 'Owner account unlocked.';
+      okEl.classList.add('show');
+      loadOwnerStatus();
+      loadAuditLogs();
+    } else {
+      errEl.textContent = data.error || 'Failed to unlock.';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server.';
+    errEl.classList.add('show');
+  }
+}
+
+function openResetModal() {
+  document.getElementById('resetNew').value = '';
+  document.getElementById('resetConfirm').value = '';
+  document.getElementById('resetError').classList.remove('show');
+  document.getElementById('resetModal').classList.add('show');
+}
+function closeResetModal() {
+  document.getElementById('resetModal').classList.remove('show');
+}
+async function submitResetPassword() {
+  const new_password     = document.getElementById('resetNew').value;
+  const confirm_password = document.getElementById('resetConfirm').value;
+  const errEl = document.getElementById('resetError');
+  errEl.classList.remove('show');
+  if (!new_password || !confirm_password) {
+    errEl.textContent = 'Please fill in both fields.';
+    errEl.classList.add('show');
+    return;
+  }
+  if (new_password !== confirm_password) {
+    errEl.textContent = 'Passwords do not match.';
+    errEl.classList.add('show');
+    return;
+  }
+  if (new_password.length < 8) {
+    errEl.textContent = 'Password must be at least 8 characters.';
+    errEl.classList.add('show');
+    return;
+  }
+  try {
+    const res = await fetch(`${API}/system/owner/reset-password`, fetchOpts('POST', { new_password, confirm_password }));
+    const data = await res.json();
+    if (data.success) {
+      closeResetModal();
+      document.getElementById('ownerSuccess').textContent = data.message || 'Password reset successfully.';
+      document.getElementById('ownerSuccess').classList.add('show');
+      loadOwnerStatus();
+      loadAuditLogs();
+    } else {
+      errEl.textContent = data.error || 'Failed to reset password.';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server.';
+    errEl.classList.add('show');
+  }
+}
+
+// ── AUDIT LOGS ────────────────────────────────────────────────
+const auditState = { page: 1, limit: 15 };
+
+async function loadAuditLogs() {
+  const el = document.getElementById('auditList');
+  el.innerHTML = '<div class="loading-text">Loading...</div>';
+  const actor  = document.getElementById('filterActor').value.trim();
+  const role   = document.getElementById('filterRole').value;
+  const action = document.getElementById('filterAction').value.trim();
+  const params = new URLSearchParams({ page: auditState.page, limit: auditState.limit });
+  if (actor)  params.append('actor', actor);
+  if (role)   params.append('role', role);
+  if (action) params.append('action', action);
+
+  try {
+    const res = await fetch(`${API}/system/audit-logs?${params}`, fetchOpts('GET'));
+    const data = await res.json();
+    if (!data.success) { el.innerHTML = '<div class="empty-state">Could not load audit logs.</div>'; return; }
+    if (data.logs.length === 0) {
+      el.innerHTML = `<div class="empty-state">No matching log entries.</div>`;
+      document.getElementById('auditPagination').innerHTML = '';
+      return;
+    }
+    el.innerHTML = data.logs.map(l => `
+      <div class="list-row">
+        <div class="list-row-top">
+          <span class="list-row-actor">${l.actor} <span class="role-badge ${l.actor_role}">${l.actor_role}</span></span>
+          <span class="list-row-time">${l.created_at}</span>
+        </div>
+        <div class="list-row-action">${l.action}${l.target ? ` — <b>${l.target}</b>` : ''}</div>
+        ${l.details ? `<div class="list-row-detail">${l.details}</div>` : ''}
+      </div>`).join('');
+    renderAuditPagination(data.pagination);
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Could not reach server.</div>';
+  }
+}
+
+function renderAuditPagination(p) {
+  const el = document.getElementById('auditPagination');
+  if (p.pages <= 1) { el.innerHTML = ''; return; }
+  let html = `<button class="page-btn" ${p.page<=1?'disabled':''} onclick="changeAuditPage(${p.page-1})">‹</button>`;
+  for (let i=1;i<=p.pages;i++) {
+    html += `<button class="page-btn ${i===p.page?'active':''}" onclick="changeAuditPage(${i})">${i}</button>`;
+  }
+  html += `<button class="page-btn" ${p.page>=p.pages?'disabled':''} onclick="changeAuditPage(${p.page+1})">›</button>`;
+  el.innerHTML = html;
+}
+function changeAuditPage(n) { auditState.page = n; loadAuditLogs(); }
+</script>
+</body>
+</html>

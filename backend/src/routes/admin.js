@@ -40,5 +40,6 @@ router.get('/services',              adminController.getServicesAdmin);
 router.post('/services',             adminController.createService);
 router.patch('/services/:id',        adminController.updateService);
 router.patch('/services/:id/toggle', adminController.toggleServiceActive);
+router.delete('/services/:id',       adminController.deleteService);
 
 module.exports = router;

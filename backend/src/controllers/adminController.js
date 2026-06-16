@@ -411,6 +411,38 @@ const toggleServiceActive = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// Permanently removes a service — only allowed if it has NEVER been booked.
+// Services with booking history must be hidden instead (toggleServiceActive),
+// since hard-deleting them would orphan/break those past booking records
+// (bookings.service_id has no ON DELETE CASCADE, by design — history matters).
+const deleteServiceHandler = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const svcResult = await query('SELECT name FROM services WHERE id = $1', [id]);
+    if (svcResult.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Service not found.' });
+    }
+    const name = svcResult.rows[0].name;
+
+    const bookingCount = await query(
+      'SELECT COUNT(*) AS total FROM bookings WHERE service_id = $1', [id]
+    );
+    const total = parseInt(bookingCount.rows[0].total, 10);
+
+    if (total > 0) {
+      return res.status(409).json({
+        success: false,
+        error: `Cannot delete "${name}" — it has ${total} booking${total === 1 ? '' : 's'} in history. Hide it instead to keep those records intact.`,
+      });
+    }
+
+    await query('DELETE FROM services WHERE id = $1', [id]);
+    await logAction(req.owner.username, 'owner', 'delete_service', name, null, req.ip);
+    res.json({ success: true, message: `"${name}" deleted permanently.` });
+  } catch (err) { next(err); }
+};
+
 module.exports = {
   login, logout, getMe,
   changePassword: [validate(changePasswordSchema), changePasswordHandler],
@@ -428,5 +460,6 @@ module.exports = {
   createService: [validate(createServiceSchema), createServiceHandler],
   updateService: [validate(updateServiceSchema), updateServiceHandler],
   toggleServiceActive,
+  deleteService: deleteServiceHandler,
 };
 
