@@ -159,6 +159,8 @@ npm run dev
 | PATCH  | `/api/admin/bookings/:id/approve` | Approve + WhatsApp client      |
 | PATCH  | `/api/admin/bookings/:id/reject`  | Reject + WhatsApp client       |
 | PATCH  | `/api/admin/bookings/:id/complete`| Mark booking completed         |
+| PATCH  | `/api/admin/bookings/:id/cancel`  | Owner cancels (e.g. customer called in) |
+| PATCH  | `/api/admin/bookings/:id/reschedule` | Owner moves date/time (re-validates availability) |
 | GET    | `/api/admin/services`             | List all services (incl. hidden) |
 | POST   | `/api/admin/services`             | Add a new service               |
 | PATCH  | `/api/admin/services/:id`         | Edit a service                  |
@@ -208,6 +210,32 @@ real customer numbers yet (see Known Limitations below).
 | 4     | Twilio WhatsApp + OTP integration          | ✅ Complete (sandbox — see Known Limitations) |
 | 5     | Admin dashboard HTML page                  | ✅ Complete   |
 | 6     | Deploy: S3 + CloudFront + Railway          | ⏳ Pending    |
+
+---
+
+## 🛠️ Owner & Maintainer Tools (Phase 5)
+
+**Services management** — owner can add, edit, hide, or permanently delete
+services from `admin.html`'s Services tab. Hiding removes a service from
+`index.html`/`booking.html` immediately but keeps it on past bookings.
+Deletion is only allowed when a service has zero bookings ever associated
+with it (checked server-side); anything with booking history can only be
+hidden, never deleted, so historical records are never orphaned.
+
+**Owner-initiated cancel/reschedule** — for when a customer calls or messages
+the salon directly instead of using the website. From any pending or approved
+booking, the owner can reschedule (pick a new date/time, fully re-validated
+against Thursday/holiday closures, past times, conflicts, and blocked slots —
+excluding the booking's own row) or cancel (with an optional reason). Both
+actions get a "📲 Notify on WhatsApp" tap-to-send button, same pattern as
+approve/reject.
+
+**`system.html`** — a separate, hidden maintainer dashboard (dark slate/gold
+theme, deliberately distinct from `admin.html`'s teal so the two are never
+confused). Shows owner account status (locked/active, failed attempts, last
+login), lets the maintainer reset the owner's password or unlock the account,
+and includes a filterable, paginated audit log viewer. Not linked from any
+public page — reached only via its direct URL once served locally.
 
 ---
 
