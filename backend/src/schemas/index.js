@@ -66,6 +66,16 @@ const updateServiceSchema = z.object({
   price_max:        z.number().int().nonnegative().optional(),
 });
 
+// Phase 5 — Owner-initiated cancel/reschedule (customer called in to change plans)
+const cancelBookingSchema = z.object({
+  reason: z.string().max(200).optional().default(''),
+});
+
+const rescheduleBookingSchema = z.object({
+  date:       z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+  start_time: z.string().min(4),
+});
+
 module.exports = {
   createBookingSchema,
   sendOtpSchema,
@@ -77,4 +87,6 @@ module.exports = {
   resetOwnerPasswordSchema,
   createServiceSchema,
   updateServiceSchema,
+  cancelBookingSchema,
+  rescheduleBookingSchema,
 };

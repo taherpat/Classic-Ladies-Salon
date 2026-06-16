@@ -5,10 +5,10 @@ const jwt    = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { query } = require('../config/db');
 const { validate } = require('../middleware/validate');
-const { rejectBookingSchema, blockSlotSchema, addHolidaySchema, changePasswordSchema, createServiceSchema, updateServiceSchema } = require('../schemas/index');
-const { parseTimeInput } = require('../services/slotService');
+const { rejectBookingSchema, blockSlotSchema, addHolidaySchema, changePasswordSchema, createServiceSchema, updateServiceSchema, cancelBookingSchema, rescheduleBookingSchema } = require('../schemas/index');
+const { parseTimeInput, timeToMinutes, isThursday, BUFFER } = require('../services/slotService');
 const { logAction } = require('../utils/auditLog');
-const { notifyCustomerApproved, notifyCustomerRejected } = require('../services/twilioService');
+const { notifyCustomerApproved, notifyCustomerRejected, notifyCustomerCancelled, notifyCustomerRescheduled } = require('../services/twilioService');
 const { JWT_SECRET, JWT_EXPIRES_IN, OWNER_USERNAME, OWNER_PASSWORD_HASH } = require('../config/env');
 
 const MAX_ATTEMPTS = 5;
@@ -250,6 +250,124 @@ const completeBooking = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// ── OWNER-INITIATED CANCEL ────────────────────────────────────
+// For when a customer calls/messages the salon directly to cancel — the
+// owner cancels on their behalf from the dashboard. Reuses rejection_reason
+// as a generic "why this booking isn't happening" field.
+const cancelBookingHandler = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.validatedBody;
+    const result = await query(
+      `UPDATE bookings SET status = 'cancelled', rejection_reason = $2
+       WHERE id = $1 AND status IN ('pending','approved')
+       RETURNING booking_ref, customer_name, customer_phone, appointment_date, start_time::text`,
+      [id, reason || '']
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Booking not found or cannot be cancelled (already rejected/completed/cancelled).' });
+    }
+    const booking = result.rows[0];
+    await logAction(req.owner.username, 'owner', 'cancel_booking', booking.booking_ref, reason || '', req.ip);
+
+    // Best-effort automated attempt — only reaches sandbox-joined numbers right now.
+    // The dashboard's "tap to send" WhatsApp button is the dependable path.
+    const svc = await query(
+      `SELECT s.name AS service_name FROM bookings b JOIN services s ON b.service_id = s.id WHERE b.id = $1`, [id]
+    );
+    await notifyCustomerCancelled({ ...booking, service_name: svc.rows[0]?.service_name });
+
+    res.json({ success: true, message: `Booking ${booking.booking_ref} cancelled.`, booking });
+  } catch (err) { next(err); }
+};
+
+// ── OWNER-INITIATED RESCHEDULE ────────────────────────────────
+// Customer called to change their time — owner moves the booking directly.
+// Re-runs the same safety checks as a fresh booking (Thursday/holiday/past
+// time/conflicts/blocked slots) but excludes this booking's own row from
+// the conflict check since we're moving it, not creating a new one.
+const rescheduleBookingHandler = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { date, start_time } = req.validatedBody;
+    const startTime24 = parseTimeInput(start_time);
+
+    const existing = await query(
+      `SELECT b.id, b.booking_ref, b.customer_name, b.customer_phone, b.status,
+              s.duration_minutes, s.name AS service_name
+       FROM bookings b JOIN services s ON b.service_id = s.id
+       WHERE b.id = $1`,
+      [id]
+    );
+    if (existing.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Booking not found.' });
+    }
+    const booking = existing.rows[0];
+    if (!['pending', 'approved'].includes(booking.status)) {
+      return res.status(400).json({ success: false, error: `Cannot reschedule — booking is already '${booking.status}'.` });
+    }
+
+    if (isThursday(date)) {
+      return res.status(400).json({ success: false, error: 'Salon is closed on Thursdays.' });
+    }
+    const holiday = await query('SELECT reason FROM holidays WHERE date = $1', [date]);
+    if (holiday.rows.length > 0) {
+      return res.status(400).json({ success: false, error: `Salon closed: ${holiday.rows[0].reason}` });
+    }
+
+    const todayIST = new Date().toLocaleString('en-CA', { timeZone: 'Asia/Kolkata' }).split(',')[0];
+    if (date < todayIST) {
+      return res.status(400).json({ success: false, error: 'Cannot reschedule into the past.' });
+    }
+    if (date === todayIST) {
+      const nowParts = new Date().toLocaleString('en-GB', {
+        timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false,
+      }).split(':');
+      const nowMinutes = parseInt(nowParts[0], 10) * 60 + parseInt(nowParts[1], 10);
+      if (timeToMinutes(startTime24) <= nowMinutes) {
+        return res.status(400).json({ success: false, error: 'This time has already passed.' });
+      }
+    }
+
+    const startMins = timeToMinutes(startTime24);
+    const endMins   = startMins + booking.duration_minutes + BUFFER;
+    const endTime24 = `${String(Math.floor(endMins / 60)).padStart(2, '0')}:${String(endMins % 60).padStart(2, '0')}`;
+
+    // Conflict check — exclude this booking's own row since we're moving it
+    const conflict = await query(
+      `SELECT id FROM bookings
+       WHERE appointment_date = $1 AND status IN ('pending','approved') AND id != $4
+         AND start_time < $3::time AND end_time > $2::time`,
+      [date, startTime24, endTime24, id]
+    );
+    if (conflict.rows.length > 0) {
+      return res.status(409).json({ success: false, error: 'That new time conflicts with another booking.' });
+    }
+    const blocked = await query(
+      `SELECT id FROM blocked_slots WHERE date = $1 AND start_time < $3::time AND end_time > $2::time`,
+      [date, startTime24, endTime24]
+    );
+    if (blocked.rows.length > 0) {
+      return res.status(409).json({ success: false, error: 'That new time is blocked.' });
+    }
+
+    const updated = await query(
+      `UPDATE bookings SET appointment_date = $1, start_time = $2::time, end_time = $3::time
+       WHERE id = $4
+       RETURNING booking_ref, customer_name, customer_phone, appointment_date, start_time::text`,
+      [date, startTime24, endTime24, id]
+    );
+
+    await logAction(req.owner.username, 'owner', 'reschedule_booking', updated.rows[0].booking_ref,
+      `Moved to ${date} ${startTime24}`, req.ip);
+
+    const fullBooking = { ...updated.rows[0], service_name: booking.service_name };
+    await notifyCustomerRescheduled(fullBooking); // best-effort, see cancel handler note above
+
+    res.json({ success: true, message: `Booking ${updated.rows[0].booking_ref} rescheduled.`, booking: fullBooking });
+  } catch (err) { next(err); }
+};
+
 // ── BLOCKED SLOTS ─────────────────────────────────────────────
 const getBlockedSlots = async (req, res, next) => {
   try {
@@ -450,6 +568,8 @@ module.exports = {
   approveBooking,
   rejectBooking: [validate(rejectBookingSchema), rejectBookingHandler],
   completeBooking,
+  cancelBooking: [validate(cancelBookingSchema), cancelBookingHandler],
+  rescheduleBooking: [validate(rescheduleBookingSchema), rescheduleBookingHandler],
   getBlockedSlots,
   blockSlot: [validate(blockSlotSchema), blockSlotHandler],
   unblockSlot,

@@ -405,6 +405,37 @@ input,select,textarea{font-family:inherit;}
   </div>
 </div>
 
+<!-- ============ CANCEL BOOKING MODAL ============ -->
+<div class="modal-overlay" id="cancelModal">
+  <div class="modal-box">
+    <h3>Cancel Booking</h3>
+    <p style="font-size:12.5px;color:var(--text-light);margin-bottom:14px;">Use this when a customer calls or messages to cancel their already-confirmed appointment.</p>
+    <div class="field">
+      <label>Reason (optional)</label>
+      <input type="text" id="cancelReason" placeholder="e.g. customer called to cancel">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeCancelModal()">Back</button>
+      <button class="btn btn-primary" style="background:var(--red)" onclick="confirmCancel()">Cancel Booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RESCHEDULE BOOKING MODAL ============ -->
+<div class="modal-overlay" id="rescheduleModal">
+  <div class="modal-box">
+    <h3>Reschedule Booking</h3>
+    <p style="font-size:12.5px;color:var(--text-light);margin-bottom:14px;">Use this when a customer calls to move their appointment to a different date or time.</p>
+    <div class="error-box" id="rescheduleError"></div>
+    <div class="field"><label>New Date</label><input type="date" id="rescheduleDate"></div>
+    <div class="field"><label>New Time</label><input type="time" id="rescheduleTime"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeRescheduleModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmReschedule()">Reschedule</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============ EDIT SERVICE MODAL ============ -->
 <div class="modal-overlay" id="editServiceModal">
   <div class="modal-box">
@@ -692,6 +723,9 @@ function buildApprovedMessage(b) {
 function buildRejectedMessage(b) {
   return `Hi ${b.customer_name}, unfortunately we couldn't confirm your appointment (${b.booking_ref}).\n\n${b.rejection_reason ? 'Reason: ' + b.rejection_reason + '\n\n' : ''}Please reply here or call to reschedule. We apologise for the inconvenience! 🙏`;
 }
+function buildCancelledMessage(b) {
+  return `Hi ${b.customer_name}, your appointment (${b.booking_ref}) has been cancelled as discussed. Call us anytime to book again: 📞 +91 98235 96712`;
+}
 
 function renderBookingCard(b, compact) {
   const otpBadge = b.otp_verified
@@ -703,17 +737,25 @@ function renderBookingCard(b, compact) {
     actions = `<div class="booking-actions">
          <button class="btn btn-sm btn-approve" onclick="approveBooking('${b.id}')">✓ Approve</button>
          <button class="btn btn-sm btn-reject" onclick="openRejectModal('${b.id}')">✕ Reject</button>
+         <button class="btn btn-sm btn-ghost" onclick='openRescheduleModal(${JSON.stringify(b).replace(/'/g,"&apos;")})'>🔄 Reschedule</button>
          <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
        </div>`;
   } else if (b.status === 'approved') {
     actions = `<div class="booking-actions">
          <a class="btn btn-sm btn-whatsapp" target="_blank" href="${waLink(b.customer_phone, buildApprovedMessage(b))}">📲 Confirm on WhatsApp</a>
          <button class="btn btn-sm btn-ghost" onclick="completeBooking('${b.id}')">Mark Completed</button>
+         <button class="btn btn-sm btn-ghost" onclick='openRescheduleModal(${JSON.stringify(b).replace(/'/g,"&apos;")})'>🔄 Reschedule</button>
+         <button class="btn btn-sm btn-reject" onclick="openCancelModal('${b.id}')">Cancel Booking</button>
          <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
        </div>`;
   } else if (b.status === 'rejected') {
     actions = `<div class="booking-actions">
          <a class="btn btn-sm btn-whatsapp" target="_blank" href="${waLink(b.customer_phone, buildRejectedMessage(b))}">📲 Notify on WhatsApp</a>
+         <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
+       </div>`;
+  } else if (b.status === 'cancelled') {
+    actions = `<div class="booking-actions">
+         <a class="btn btn-sm btn-whatsapp" target="_blank" href="${waLink(b.customer_phone, buildCancelledMessage(b))}">📲 Notify on WhatsApp</a>
          <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
        </div>`;
   } else {
@@ -785,6 +827,70 @@ async function completeBooking(id) {
     if (data.success) { refreshCurrentView(); loadStats(); }
     else alert(data.error || 'Failed to update.');
   } catch (e) { alert('Could not reach server.'); }
+}
+
+// ── CANCEL (owner-initiated, e.g. customer called to cancel) ──
+let cancellingId = null;
+function openCancelModal(id) {
+  cancellingId = id;
+  document.getElementById('cancelReason').value = '';
+  document.getElementById('cancelModal').classList.add('show');
+}
+function closeCancelModal() {
+  document.getElementById('cancelModal').classList.remove('show');
+  cancellingId = null;
+}
+async function confirmCancel() {
+  const reason = document.getElementById('cancelReason').value.trim();
+  try {
+    const res = await fetch(`${API}/admin/bookings/${cancellingId}/cancel`, fetchOpts('PATCH', { reason }));
+    const data = await res.json();
+    closeCancelModal();
+    if (data.success) { refreshCurrentView(); loadStats(); }
+    else alert(data.error || 'Failed to cancel.');
+  } catch (e) { alert('Could not reach server.'); closeCancelModal(); }
+}
+
+// ── RESCHEDULE (owner-initiated, e.g. customer called to change time) ──
+let reschedulingId = null;
+function openRescheduleModal(booking) {
+  reschedulingId = booking.id;
+  // Pre-fill with the booking's current date/time as a starting point
+  const dateStr = booking.appointment_date.toString().split('T')[0];
+  document.getElementById('rescheduleDate').value = dateStr;
+  document.getElementById('rescheduleTime').value = booking.start_time.substring(0, 5);
+  document.getElementById('rescheduleError').classList.remove('show');
+  document.getElementById('rescheduleModal').classList.add('show');
+}
+function closeRescheduleModal() {
+  document.getElementById('rescheduleModal').classList.remove('show');
+  reschedulingId = null;
+}
+async function confirmReschedule() {
+  const date = document.getElementById('rescheduleDate').value;
+  const time = document.getElementById('rescheduleTime').value;
+  const errEl = document.getElementById('rescheduleError');
+  errEl.classList.remove('show');
+  if (!date || !time) {
+    errEl.textContent = 'Please pick both a date and time.';
+    errEl.classList.add('show');
+    return;
+  }
+  try {
+    const res = await fetch(`${API}/admin/bookings/${reschedulingId}/reschedule`, fetchOpts('PATCH', { date, start_time: time }));
+    const data = await res.json();
+    if (data.success) {
+      closeRescheduleModal();
+      refreshCurrentView();
+      loadStats();
+    } else {
+      errEl.textContent = data.error || 'Failed to reschedule.';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not reach server.';
+    errEl.classList.add('show');
+  }
 }
 
 function refreshCurrentView() {

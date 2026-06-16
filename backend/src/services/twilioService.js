@@ -126,6 +126,30 @@ const notifyOwnerCancellation = async (booking) => {
   return send(SALON_OWNER_PHONE, body);
 };
 
+// 5b. Owner cancelled on the customer's behalf (e.g. customer called in to cancel)
+const notifyCustomerCancelled = async (booking) => {
+  const body =
+    `❌ *Booking Cancelled — ${booking.booking_ref}*\n\n` +
+    `Hi ${booking.customer_name}, your appointment has been cancelled as requested.\n\n` +
+    `💅 *Service:* ${booking.service_name}\n` +
+    `📅 *Date:* ${fmtDate(booking.appointment_date)}\n` +
+    `🕐 *Time:* ${fmtTime(booking.start_time)}\n\n` +
+    `Call us anytime to book again: 📞 +91 98235 96712`;
+  return send(booking.customer_phone, body);
+};
+
+// 5c. Owner rescheduled a booking (e.g. customer called in to change the time)
+const notifyCustomerRescheduled = async (booking) => {
+  const body =
+    `🔄 *Booking Rescheduled — ${booking.booking_ref}*\n\n` +
+    `Hi ${booking.customer_name}! Your appointment has been moved to:\n\n` +
+    `💅 *Service:* ${booking.service_name}\n` +
+    `📅 *New Date:* ${fmtDate(booking.appointment_date)}\n` +
+    `🕐 *New Time:* ${fmtTime(booking.start_time)}\n\n` +
+    `See you then! 🌸`;
+  return send(booking.customer_phone, body);
+};
+
 // 6. 24-hour reminder to customer
 const sendAppointmentReminder = async (booking) => {
   const body =
@@ -146,5 +170,7 @@ module.exports = {
   notifyCustomerApproved,
   notifyCustomerRejected,
   notifyOwnerCancellation,
+  notifyCustomerCancelled,
+  notifyCustomerRescheduled,
   sendAppointmentReminder,
 };
