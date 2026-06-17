@@ -88,6 +88,32 @@
     }
     .btn-book-nav:hover { background: var(--gold-light); transform: translateY(-1px); }
 
+    /* Hamburger — hidden on desktop, shown only on mobile via media query below */
+    .nav-hamburger {
+      display: none; flex-direction: column; justify-content: center; gap: 5px;
+      width: 28px; height: 28px; background: none; border: none; cursor: pointer; padding: 0;
+    }
+    .nav-hamburger span {
+      display: block; width: 100%; height: 2px; background: var(--white); transition: all 0.3s;
+    }
+    nav.scrolled .nav-hamburger span { background: var(--text); }
+    .nav-hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .nav-hamburger.open span:nth-child(2) { opacity: 0; }
+    .nav-hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    .mobile-menu {
+      display: none; position: absolute; top: 100%; left: 0; right: 0;
+      background: var(--teal-deeper); flex-direction: column; padding: 8px 24px 20px;
+      list-style: none; box-shadow: 0 12px 24px rgba(0,0,0,0.25);
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu li { border-top: 1px solid rgba(255,255,255,0.1); }
+    .mobile-menu a {
+      display: block; padding: 14px 4px; font-size: 13px; letter-spacing: 1.5px;
+      text-transform: uppercase; color: rgba(255,255,255,0.85); text-decoration: none;
+    }
+    .mobile-menu a:hover { color: var(--gold); }
+
     /* ═══════════════════════════
        HERO
     ═══════════════════════════ */
@@ -484,6 +510,7 @@
     @media (max-width: 900px) {
       nav, nav.scrolled { padding: 14px 20px; }
       .nav-links { display: none; }
+      .nav-hamburger { display: flex; }
       .btn-whatsapp span { display: none; } /* icon only on small screens */
 
       /* Hero: single column, no silhouette */
@@ -555,6 +582,7 @@
     <li><a href="#services">Services</a></li>
     <li><a href="#gallery">Gallery</a></li>
     <li><a href="#location">Location</a></li>
+    <li><a href="status.html">Check Booking</a></li>
   </ul>
   <div class="nav-cta">
     <a href="https://wa.me/919823596712" target="_blank" class="btn-whatsapp">
@@ -562,7 +590,17 @@
       <span>WhatsApp</span>
     </a>
     <a href="booking.html" class="btn-book-nav">Book Now</a>
+    <button class="nav-hamburger" id="navHamburger" onclick="toggleMobileMenu()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
   </div>
+  <ul class="mobile-menu" id="mobileMenu">
+    <li><a href="#about" onclick="closeMobileMenu()">About</a></li>
+    <li><a href="#services" onclick="closeMobileMenu()">Services</a></li>
+    <li><a href="#gallery" onclick="closeMobileMenu()">Gallery</a></li>
+    <li><a href="#location" onclick="closeMobileMenu()">Location</a></li>
+    <li><a href="status.html">Check Booking</a></li>
+  </ul>
 </nav>
 
 <!-- HERO -->
@@ -742,6 +780,7 @@
           <li><a href="#gallery">Gallery</a></li>
           <li><a href="#location">Location</a></li>
           <li><a href="booking.html">Book Appointment</a></li>
+          <li><a href="status.html">Check Booking</a></li>
         </ul>
       </div>
       <div class="f-col">
@@ -764,7 +803,13 @@
 </a>
 
 <script>
-  const API = 'http://localhost:3001/api'; // change to Railway URL when deployed
+  // Local/LAN hostnames use the local dev backend (so local testing & phone testing
+  // over your hotspot still work); anything else (the real deployed domain) uses
+  // the live Railway backend. Update RAILWAY_API once you have your final URL.
+  const RAILWAY_API = 'https://classic-ladies-salon-production.up.railway.app/api';
+  const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname);
+  const API = isLocalHost ? `http://${window.location.hostname}:3001/api` : RAILWAY_API;
 
   // Fallback list — used only if the API is unreachable (e.g. backend asleep, offline)
   const STATIC_SERVICES = [
@@ -815,6 +860,16 @@
   // Navbar scroll
   const nav = document.getElementById('navbar');
   window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 60));
+
+  // Mobile hamburger menu
+  function toggleMobileMenu() {
+    document.getElementById('navHamburger').classList.toggle('open');
+    document.getElementById('mobileMenu').classList.toggle('open');
+  }
+  function closeMobileMenu() {
+    document.getElementById('navHamburger').classList.remove('open');
+    document.getElementById('mobileMenu').classList.remove('open');
+  }
 
   // Service tabs — delegated so it still works after cards are re-rendered dynamically
   document.querySelectorAll('.tab').forEach(tab => {

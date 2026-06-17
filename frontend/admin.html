@@ -499,7 +499,13 @@ input,select,textarea{font-family:inherit;}
 // ════════════════════════════════════════════════════════════
 // CONFIG
 // ════════════════════════════════════════════════════════════
-const API = 'http://localhost:3001/api'; // change to Railway URL when deployed
+// Local/LAN hostnames use the local dev backend (so local testing & phone testing
+// over your hotspot still work); anything else (the real deployed domain) uses
+// the live Railway backend. Update RAILWAY_API once you have your final URL.
+const RAILWAY_API = 'https://classic-ladies-salon-production.up.railway.app/api';
+const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname);
+const API = isLocalHost ? `http://${window.location.hostname}:3001/api` : RAILWAY_API;
 
 const fetchOpts = (method, body) => ({
   method,

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Check Booking Status — Classic Ladies Salon</title>
+  <meta name="description" content="Check the status of your appointment at Classic Ladies Salon, Wanawadi Pune.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --teal:        #2D7D8C;
+      --teal-dark:   #1E5F6C;
+      --teal-pale:   #EBF5F7;
+      --cream:       #FAF7F2;
+      --gold:        #C9A84C;
+      --text:        #2C2C2C;
+      --text-light:  #777;
+      --white:       #FFFFFF;
+      --error:       #C0392B;
+      --error-bg:    #FDF2F2;
+      --success:     #1E7E5A;
+      --success-bg:  #F0FBF6;
+      --amber:       #B45309;
+      --amber-bg:    #FFF7E8;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Jost', sans-serif;
+      color: var(--text);
+      background: var(--cream);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    h1, h2 { font-family: 'Cormorant Garamond', serif; }
+    .card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 40px 32px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+    }
+    .logo { text-align:center; margin-bottom:6px; }
+    .logo .main { font-size:26px; font-weight:600; letter-spacing:3px; color:var(--teal-dark); text-transform:uppercase; }
+    .logo .sub  { font-size:10px; letter-spacing:3px; color:var(--gold); text-transform:uppercase; display:block; margin-top:4px; font-weight:600; }
+    h2 {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 500;
+      color: var(--text);
+      margin: 18px 0 6px;
+    }
+    h2 em { color: var(--teal); font-style: normal; }
+    .subtitle { text-align:center; font-size:13px; color:var(--text-light); margin-bottom:26px; }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display:block; font-size:11px; font-weight:600; letter-spacing:1.5px;
+      text-transform:uppercase; color:var(--teal-dark); margin-bottom:6px;
+    }
+    .field input {
+      width:100%; padding:13px 14px; border:1.5px solid #E7E2DA; border-radius:10px;
+      font-size:15px; color:var(--text); outline:none; transition:border-color .2s;
+      font-family:inherit;
+    }
+    .field input:focus { border-color: var(--teal); }
+    .phone-row { display:flex; gap:8px; }
+    .phone-prefix {
+      display:flex; align-items:center; padding:0 12px; border:1.5px solid #E7E2DA;
+      border-radius:10px; background:var(--teal-pale); color:var(--teal-dark); font-size:14px; font-weight:500;
+    }
+    .btn {
+      width:100%; padding:14px; border:none; border-radius:10px; background:var(--teal);
+      color:#fff; font-size:15px; font-weight:600; letter-spacing:.5px; cursor:pointer;
+      transition: background .2s; font-family:inherit;
+    }
+    .btn:hover { background: var(--teal-dark); }
+    .btn:disabled { background:#bbb; cursor:not-allowed; }
+    .alert {
+      border-radius:10px; padding:12px 14px; font-size:13.5px; margin-bottom:16px; display:none;
+    }
+    .alert.error { background:var(--error-bg); color:var(--error); display:block; }
+    .alert.hidden { display:none !important; }
+
+    .result { display:none; margin-top:8px; }
+    .result.show { display:block; }
+    .ref-box {
+      background:var(--teal-pale); border-radius:12px; padding:18px; text-align:center; margin-bottom:18px;
+    }
+    .ref-box .label { font-size:10.5px; letter-spacing:2px; color:var(--teal-dark); text-transform:uppercase; margin-bottom:4px; }
+    .ref-box .ref { font-family:'Cormorant Garamond',serif; font-size:26px; color:var(--teal-dark); font-weight:600; }
+    .detail-row {
+      display:flex; justify-content:space-between; padding:11px 0; border-bottom:1px solid #F0EBE3; font-size:14px;
+    }
+    .detail-row:last-child { border-bottom:none; }
+    .detail-row .k { color:var(--text-light); }
+    .detail-row .v { font-weight:500; text-align:right; }
+    .status-pill {
+      display:inline-flex; align-items:center; gap:6px; padding:5px 14px; border-radius:20px;
+      font-size:13px; font-weight:600;
+    }
+    .status-pill.pending   { background:var(--amber-bg); color:var(--amber); }
+    .status-pill.approved  { background:var(--success-bg); color:var(--success); }
+    .status-pill.rejected  { background:var(--error-bg);   color:var(--error); }
+    .status-pill.cancelled { background:#F2F2F2; color:#666; }
+    .status-pill.completed { background:var(--teal-pale);  color:var(--teal-dark); }
+    .reason-note { font-size:13px; color:var(--text-light); margin-top:14px; padding-top:14px; border-top:1px solid #F0EBE3; }
+    .back-link { display:block; text-align:center; margin-top:22px; font-size:13px; color:var(--teal); text-decoration:none; }
+    .back-link:hover { text-decoration:underline; }
+    .new-search { display:block; text-align:center; margin-top:18px; font-size:13px; color:var(--teal); text-decoration:none; cursor:pointer; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">
+    <span class="main">Classic</span>
+    <span class="sub">Ladies Salon</span>
+  </div>
+  <h2>Check Your <em>Booking</em></h2>
+  <p class="subtitle">Enter your reference and phone number to see your status.</p>
+
+  <div id="lookupForm">
+    <div class="alert error" id="lookupError"></div>
+    <div class="field">
+      <label for="refInput">Booking Reference</label>
+      <input type="text" id="refInput" placeholder="e.g. CLS-007" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="phoneInput">Phone Number</label>
+      <div class="phone-row">
+        <div class="phone-prefix">+91</div>
+        <input type="tel" id="phoneInput" placeholder="10-digit number" maxlength="10" autocomplete="off">
+      </div>
+    </div>
+    <button class="btn" id="lookupBtn" onclick="handleLookup()">Check Status</button>
+  </div>
+
+  <div class="result" id="resultBox">
+    <div class="ref-box">
+      <div class="label">Booking Reference</div>
+      <div class="ref" id="r-ref">—</div>
+    </div>
+    <div class="detail-row"><span class="k">Service</span><span class="v" id="r-service">—</span></div>
+    <div class="detail-row"><span class="k">Date</span><span class="v" id="r-date">—</span></div>
+    <div class="detail-row"><span class="k">Time</span><span class="v" id="r-time">—</span></div>
+    <div class="detail-row"><span class="k">Status</span><span class="v" id="r-status">—</span></div>
+    <div class="reason-note" id="r-reason" style="display:none;"></div>
+    <a class="new-search" onclick="resetLookup()">← Check another booking</a>
+  </div>
+
+  <a href="index.html" class="back-link">← Back to Classic Ladies Salon</a>
+</div>
+
+<script>
+  // Local/LAN hostnames use the local dev backend (so local testing & phone testing
+  // over your hotspot still work); anything else (the real deployed domain) uses
+  // the live Railway backend. Update RAILWAY_API once you have your final URL.
+  const RAILWAY_API = 'https://classic-ladies-salon-production.up.railway.app/api';
+  const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname);
+  const API = isLocalHost ? `http://${window.location.hostname}:3001/api` : RAILWAY_API;
+
+  // Pre-fill the reference if it was passed in the URL, e.g. status.html?ref=CLS-007
+  document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const refParam = params.get('ref');
+    if (refParam) document.getElementById('refInput').value = refParam.toUpperCase();
+    document.getElementById('phoneInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleLookup();
+    });
+    document.getElementById('refInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleLookup();
+    });
+  });
+
+  const STATUS_LABELS = {
+    pending:   '⏳ Pending Confirmation',
+    approved:  '✅ Confirmed',
+    rejected:  '❌ Not Confirmed',
+    cancelled: '🚫 Cancelled',
+    completed: '✓ Completed',
+  };
+
+  function formatDate(dateStr) {
+    const d = new Date(dateStr.toString().split('T')[0] + 'T00:00:00+05:30');
+    return d.toLocaleDateString('en-IN', { timeZone:'Asia/Kolkata', weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  }
+  function formatTime(t) {
+    const [h, m] = t.substring(0,5).split(':').map(Number);
+    const period = h >= 12 ? 'PM' : 'AM';
+    const dh = h > 12 ? h - 12 : (h === 0 ? 12 : h);
+    return `${dh}:${String(m).padStart(2,'0')} ${period}`;
+  }
+
+  async function handleLookup() {
+    const ref = document.getElementById('refInput').value.trim().toUpperCase();
+    const phone = document.getElementById('phoneInput').value.trim().replace(/\D/g,'');
+    const errEl = document.getElementById('lookupError');
+    errEl.classList.remove('error'); errEl.textContent = ''; errEl.style.display = 'none';
+
+    if (!ref) {
+      showError('Please enter your booking reference.');
+      return;
+    }
+    if (!phone || phone.length !== 10) {
+      showError('Please enter the 10-digit phone number used for this booking.');
+      return;
+    }
+
+    const btn = document.getElementById('lookupBtn');
+    btn.disabled = true; btn.textContent = 'Checking...';
+
+    try {
+      const res = await fetch(`${API}/public/bookings/status/${encodeURIComponent(ref)}?phone=${phone}`);
+      const data = await res.json();
+      if (!data.success) {
+        showError(data.error || 'Booking not found. Please double-check your reference and phone number.');
+        btn.disabled = false; btn.textContent = 'Check Status';
+        return;
+      }
+      renderResult(data.booking);
+    } catch (e) {
+      showError("Couldn't reach the server. Please check your connection and try again.");
+    }
+    btn.disabled = false; btn.textContent = 'Check Status';
+  }
+
+  function showError(msg) {
+    const errEl = document.getElementById('lookupError');
+    errEl.textContent = msg;
+    errEl.style.display = 'block';
+  }
+
+  function renderResult(b) {
+    document.getElementById('lookupForm').style.display = 'none';
+    document.getElementById('resultBox').classList.add('show');
+    document.getElementById('r-ref').textContent = b.booking_ref;
+    document.getElementById('r-service').textContent = b.service;
+    document.getElementById('r-date').textContent = formatDate(b.appointment_date);
+    document.getElementById('r-time').textContent = formatTime(b.start_time);
+    document.getElementById('r-status').innerHTML =
+      `<span class="status-pill ${b.status}">${STATUS_LABELS[b.status] || b.status}</span>`;
+
+    const reasonEl = document.getElementById('r-reason');
+    if (b.status === 'rejected' && b.rejection_reason) {
+      reasonEl.textContent = `Reason: ${b.rejection_reason}`;
+      reasonEl.style.display = 'block';
+    } else if (b.status === 'pending') {
+      reasonEl.textContent = "We'll call you shortly to confirm this appointment.";
+      reasonEl.style.display = 'block';
+    } else {
+      reasonEl.style.display = 'none';
+    }
+  }
+
+  function resetLookup() {
+    document.getElementById('resultBox').classList.remove('show');
+    document.getElementById('lookupForm').style.display = 'block';
+    document.getElementById('phoneInput').value = '';
+    document.getElementById('lookupError').style.display = 'none';
+  }
+</script>
+</body>
+</html>

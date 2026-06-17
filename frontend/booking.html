@@ -674,6 +674,7 @@
         </a>
         <button class="btn-new-booking" onclick="resetBooking()">Book Another Appointment</button>
       </div>
+      <a id="status-check-link" href="status.html" style="display:block;text-align:center;margin-top:16px;font-size:12.5px;color:var(--teal);text-decoration:none;">Check this booking's status later →</a>
     </div>
   </div>
 
@@ -683,7 +684,13 @@
   // ─────────────────────────────────────────────
   // CONFIG
   // ─────────────────────────────────────────────
-  const API = 'http://localhost:3001/api'; // change to Railway URL when deployed
+  // Local/LAN hostnames use the local dev backend (so local testing & phone testing
+  // over your hotspot still work); anything else (the real deployed domain) uses
+  // the live Railway backend. Update RAILWAY_API once you have your final URL.
+  const RAILWAY_API = 'https://classic-ladies-salon-production.up.railway.app/api';
+  const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname);
+  const API = isLocalHost ? `http://${window.location.hostname}:3001/api` : RAILWAY_API;
   const OWNER_PHONE = '919823596712';
 
   // All slots: 11:00 AM to 8:00 PM in 30-min steps
@@ -1043,6 +1050,8 @@
     const msg = `Hi! I just booked an appointment (${state.bookingRef}) on your website. Just confirming you received it!`;
     document.getElementById('wa-confirm-btn').href =
       `https://wa.me/${OWNER_PHONE}?text=${encodeURIComponent(msg)}`;
+
+    document.getElementById('status-check-link').href = `status.html?ref=${state.bookingRef}`;
 
     goStep(5);
   }

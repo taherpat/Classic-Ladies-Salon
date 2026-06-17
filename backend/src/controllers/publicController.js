@@ -264,20 +264,29 @@ const createBookingHandler = async (req, res, next) => {
   }
 };
 
-// ── GET /api/public/bookings/status/:ref ─────────────────────
+// ── GET /api/public/bookings/status/:ref?phone=XXXXXXXXXX ────
+// Requires the phone number used at booking time, not just the reference —
+// refs are sequential (CLS-001, CLS-002...) so ref-alone lookup would let
+// anyone enumerate other customers' service/date/time by incrementing it.
 const getBookingStatus = async (req, res, next) => {
   try {
     const { ref } = req.params;
+    const { phone } = req.query;
+    if (!phone || !/^\d{10}$/.test(phone)) {
+      return res.status(400).json({ success: false, error: 'Please provide the 10-digit phone number used for this booking.' });
+    }
     const result = await query(
       `SELECT b.booking_ref, b.status, b.appointment_date,
               b.start_time::text, b.rejection_reason,
               s.name AS service_name
        FROM bookings b JOIN services s ON b.service_id = s.id
-       WHERE b.booking_ref = $1`,
-      [ref.toUpperCase()]
+       WHERE b.booking_ref = $1 AND b.customer_phone = $2`,
+      [ref.toUpperCase(), phone]
     );
     if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, error: 'Booking not found.' });
+      // Same generic message whether the ref doesn't exist or the phone doesn't
+      // match — never hint at which, to avoid leaking which refs are real
+      return res.status(404).json({ success: false, error: 'No booking found with that reference and phone number.' });
     }
     const b = result.rows[0];
     res.json({
