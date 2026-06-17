@@ -139,15 +139,20 @@ npm run dev
 | GET    | `/api/public/bookings/status/:ref`| Check booking status           |
 | POST   | `/api/public/bookings/cancel/:token` | Self-cancellation           |
 
-### System / Maintainer (JWT required — hidden URL)
+### System / Maintainer (JWT required — hidden URL, separate from owner session)
 | Method | Endpoint                              | Description                    |
 |--------|---------------------------------------|--------------------------------|
-| POST   | `/api/system/auth/login`              | Maintainer login (curl/API only — no browser page built yet) |
+| POST   | `/api/system/auth/login`              | Maintainer login                |
 | POST   | `/api/system/auth/logout`             | Maintainer logout              |
 | GET    | `/api/system/owner/status`            | Owner account status + lockout |
 | POST   | `/api/system/owner/reset-password`    | Reset owner password           |
 | POST   | `/api/system/owner/unlock`            | Unlock owner account           |
 | GET    | `/api/system/audit-logs`              | View all audit logs            |
+
+`system.html` is the browser UI for these six endpoints — see "Owner & Maintainer
+Tools" below for exactly what it can (and deliberately can't) do.
+
+### Admin (JWT required)
 | Method | Endpoint                          | Description                    |
 |--------|-----------------------------------|--------------------------------|
 | POST   | `/api/admin/auth/login`           | Owner login                    |
@@ -236,6 +241,17 @@ confused). Shows owner account status (locked/active, failed attempts, last
 login), lets the maintainer reset the owner's password or unlock the account,
 and includes a filterable, paginated audit log viewer. Not linked from any
 public page — reached only via its direct URL once served locally.
+
+This is intentionally the *full* scope of what `system.html` can do — it
+cannot touch the database directly, change Twilio/environment settings, or
+do anything to bookings/services. Terminal/server access remains a strictly
+higher trust tier than the web page, on purpose: it's the only way to reset
+the *maintainer's own* password (via the bcrypt one-liner in Phase 3, not a
+web form), since allowing that through a web page would mean anyone who got
+into the page could lock the maintainer out of their own recovery path.
+`system.html` is a convenience layer for routine owner support; the harder,
+terminal-only path stays reserved for the one scenario where everything else
+is lost.
 
 ---
 
