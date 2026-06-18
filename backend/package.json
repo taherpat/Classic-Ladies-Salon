@@ -9,7 +9,9 @@
     "db:schema": "psql $DATABASE_URL -f database/schema.sql",
     "db:seed": "psql $DATABASE_URL -f database/seed.sql",
     "db:setup": "npm run db:schema && npm run db:seed",
-    "hash-password": "node scripts/hashPassword.js"
+    "hash-password": "node scripts/hashPassword.js",
+    "use:prod": "cp .env.production .env",
+    "use:test": "cp .env.test .env"
   },
   "engines": {
     "node": ">=18.0.0"

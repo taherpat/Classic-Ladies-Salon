@@ -1,7 +1,5 @@
 # ─── Environment — NEVER commit ───
-.env
-.env.local
-.env.production
+.env*
 
 # ─── Dependencies ───
 node_modules/
