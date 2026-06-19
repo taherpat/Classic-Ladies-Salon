@@ -10,38 +10,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --teal:        #2D7D8C;
-  --teal-dark:   #1E5F6C;
-  --teal-deeper: #14434F;
-  --teal-light:  #5BA8B5;
-  --teal-pale:   #EBF5F7;
-  --cream:       #FAF7F2;
-  --gold:        #C9A84C;
-  --gold-light:  #E8D08A;
-  --slate:       #4A4A52;
-  --text:        #2C2C2C;
-  --text-light:  #7A7A7A;
-  --white:       #FFFFFF;
-  --green:       #1E7E5A;
-  --green-bg:    #EAF8F1;
-  --amber:       #B45309;
-  --amber-bg:    #FFF7E8;
-  --red:         #C0392B;
-  --red-bg:      #FDF0EE;
-  --border:      #E7E2DA;
+  --teal:#2D7D8C;--teal-dark:#1E5F6C;--teal-deeper:#14434F;--teal-light:#5BA8B5;--teal-pale:#EBF5F7;
+  --cream:#FAF7F2;--gold:#C9A84C;--gold-light:#E8D08A;--slate:#4A4A52;--text:#2C2C2C;
+  --text-light:#7A7A7A;--white:#FFFFFF;--green:#1E7E5A;--green-bg:#EAF8F1;
+  --amber:#B45309;--amber-bg:#FFF7E8;--red:#C0392B;--red-bg:#FDF0EE;--border:#E7E2DA;
 }
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
 body{font-family:'Jost',sans-serif;background:linear-gradient(165deg,#1A1D22 0%,#23262C 55%,#1A1D22 100%);color:var(--text);min-height:100vh;}
 h1,h2,h3{font-family:'Cormorant Garamond',serif;}
 button{font-family:inherit;cursor:pointer;}
 input,select{font-family:inherit;}
-
-/* LOGIN */
-#loginScreen{
-  min-height:100vh;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(150deg,#1F2329 0%,var(--slate) 60%,#2A2E36 100%);
-  padding:24px;
-}
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(150deg,#1F2329 0%,var(--slate) 60%,#2A2E36 100%);padding:24px;}
 .login-card{background:#fff;border-radius:16px;padding:44px 36px;max-width:380px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,0.3);}
 .login-logo{text-align:center;margin-bottom:8px;}
 .login-logo .main{font-size:28px;font-weight:600;letter-spacing:3px;color:var(--slate);text-transform:uppercase;}
@@ -71,8 +50,6 @@ input,select{font-family:inherit;}
 .success-box{background:var(--green-bg);color:var(--green);border:1px solid #B7E4CC;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:16px;display:none;}
 .success-box.show{display:block;}
 .hint{text-align:center;font-size:11px;color:#BBB;margin-top:18px;}
-
-/* DASHBOARD SHELL */
 #dashboard{display:none;}
 #dashboard.show{display:block;}
 .topbar{background:#1F2329;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;border-bottom:1px solid rgba(201,168,76,0.25);}
@@ -81,13 +58,9 @@ input,select{font-family:inherit;}
 .badge-maintainer{font-size:9.5px;letter-spacing:1.5px;color:#1F2329;background:var(--gold);padding:3px 10px;border-radius:20px;font-weight:700;text-transform:uppercase;}
 .topbar-actions .btn-ghost{color:#fff;border-color:rgba(255,255,255,.25);}
 .topbar-actions .btn-ghost:hover{border-color:var(--gold-light);color:var(--gold-light);}
-
 .container{max-width:980px;margin:0 auto;padding:28px 24px 60px;}
-
 .card{background:#fff;border:1px solid var(--border);border-top:3px solid var(--gold);border-radius:14px;padding:24px;margin-bottom:24px;box-shadow:0 10px 30px rgba(0,0,0,0.3);}
 .card h2{font-size:21px;color:var(--slate);font-weight:500;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);}
-
-/* Owner status grid */
 .status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:18px;margin-bottom:20px;}
 .status-item .label{font-size:10.5px;color:var(--text-light);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
 .status-item .value{font-size:16px;color:var(--text);font-weight:500;}
@@ -96,7 +69,11 @@ input,select{font-family:inherit;}
 .status-pill.active{background:var(--green-bg);color:var(--green);}
 .card-actions{display:flex;gap:10px;flex-wrap:wrap;}
 
-/* Audit log */
+/* Rate limiter info box — amber/warning tone to distinguish from error (red) */
+.info-box{background:var(--amber-bg);color:var(--amber);border:1px solid #F6D8A0;border-radius:8px;padding:12px 14px;font-size:13px;margin-top:18px;line-height:1.6;}
+.info-box strong{display:block;margin-bottom:4px;font-weight:600;}
+.info-box code{background:rgba(0,0,0,0.06);border-radius:4px;padding:1px 6px;font-size:12px;font-family:monospace;}
+
 .filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;}
 .filter-bar input,.filter-bar select{padding:8px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;color:var(--text);outline:none;}
 .list-row{background:#fdfcfa;border:1px solid var(--border);border-radius:10px;padding:13px 16px;margin-bottom:10px;}
@@ -114,24 +91,17 @@ input,select{font-family:inherit;}
 .page-btn{width:32px;height:32px;border-radius:7px;border:1.5px solid var(--border);background:#fff;font-size:13px;color:var(--text);display:flex;align-items:center;justify-content:center;}
 .page-btn.active{background:var(--slate);color:#fff;border-color:var(--slate);}
 .page-btn:disabled{opacity:.4;cursor:not-allowed;}
-
-/* Modal */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
 .modal-overlay.show{display:flex;}
 .modal-box{background:#fff;border-radius:14px;padding:28px;max-width:400px;width:100%;}
 .modal-box h3{font-size:21px;color:var(--slate);margin-bottom:18px;}
 .modal-actions{display:flex;gap:10px;margin-top:20px;}
 .modal-actions .btn{flex:1;}
-
-@media (max-width:600px){
-  .topbar{padding:12px 16px;}
-  .container{padding:20px 14px 50px;}
-}
+@media (max-width:600px){.topbar{padding:12px 16px;}.container{padding:20px 14px 50px;}}
 </style>
 </head>
 <body>
 
-<!-- LOGIN -->
 <div id="loginScreen">
   <div class="login-card">
     <div class="login-logo">
@@ -156,7 +126,6 @@ input,select{font-family:inherit;}
   </div>
 </div>
 
-<!-- DASHBOARD -->
 <div id="dashboard">
   <div class="topbar">
     <div class="topbar-logo">
@@ -169,16 +138,30 @@ input,select{font-family:inherit;}
   </div>
 
   <div class="container">
-
-    <!-- OWNER STATUS -->
     <div class="card">
       <h2>Owner Account</h2>
       <div class="error-box" id="ownerError"></div>
       <div class="success-box" id="ownerSuccess"></div>
       <div id="ownerStatusBox"><div class="loading-text">Loading...</div></div>
+
+      <!-- Rate limiter explanation — always visible so it's never a mystery -->
+      <div class="info-box">
+        <strong>⚠️ If the owner is locked out but this page shows "Active"</strong>
+        There are <em>two separate</em> lockout systems. This page only controls the
+        <strong>database lockout</strong> (5 wrong passwords → 15 min, clearable via
+        Unlock or Reset Password above). There is also a separate <strong>rate limiter</strong>
+        that lives in server memory and produces the same "Too many login attempts —
+        wait 15 minutes" error — it cannot be cleared from here. The only way to reset
+        it instantly is to <strong>restart the backend server</strong>:
+        <br><br>
+        <code>Ctrl+C</code> to stop, then <code>npm run dev</code> (or <code>npm run use:prod && npm run dev</code> if switching environments).
+        <br><br>
+        If unsure which lockout fired — try Unlock first (takes 1 second), then restart
+        if the problem persists. The rate limiter only triggers on wrong passwords, never
+        on correct ones, so it resets automatically after 15 minutes even without a restart.
+      </div>
     </div>
 
-    <!-- AUDIT LOGS -->
     <div class="card">
       <h2>Audit Logs</h2>
       <div class="filter-bar">
@@ -195,7 +178,6 @@ input,select{font-family:inherit;}
       <div id="auditList"><div class="loading-text">Loading...</div></div>
       <div class="pagination" id="auditPagination"></div>
     </div>
-
   </div>
 </div>
 
@@ -226,17 +208,13 @@ input,select{font-family:inherit;}
 </div>
 
 <script>
-// Local/LAN hostnames use the local dev backend (so local testing & phone testing
-// over your hotspot still work); anything else (the real deployed domain) uses
-// the live Railway backend. Update RAILWAY_API once you have your final URL.
 const RAILWAY_API = 'https://classic-ladies-salon-production.up.railway.app/api';
 const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
   || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname);
 const API = isLocalHost ? `http://${window.location.hostname}:3001/api` : RAILWAY_API;
 
 const fetchOpts = (method, body) => ({
-  method,
-  credentials: 'include', // sends/receives the cls_system_token cookie
+  method, credentials: 'include',
   headers: { 'Content-Type': 'application/json' },
   ...(body ? { body: JSON.stringify(body) } : {}),
 });
@@ -248,7 +226,6 @@ function togglePw(inputId, btn) {
   btn.textContent = showing ? '👁️' : '🙈';
 }
 
-// ── AUTH ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   checkAuth();
   document.getElementById('loginPassword')?.addEventListener('keydown', e => {
@@ -302,7 +279,6 @@ async function handleLogout() {
   showLogin();
 }
 
-// ── OWNER STATUS ──────────────────────────────────────────────
 async function loadOwnerStatus() {
   const el = document.getElementById('ownerStatusBox');
   el.innerHTML = '<div class="loading-text">Loading...</div>';
@@ -390,18 +366,15 @@ async function submitResetPassword() {
   errEl.classList.remove('show');
   if (!new_password || !confirm_password) {
     errEl.textContent = 'Please fill in both fields.';
-    errEl.classList.add('show');
-    return;
+    errEl.classList.add('show'); return;
   }
   if (new_password !== confirm_password) {
     errEl.textContent = 'Passwords do not match.';
-    errEl.classList.add('show');
-    return;
+    errEl.classList.add('show'); return;
   }
   if (new_password.length < 8) {
     errEl.textContent = 'Password must be at least 8 characters.';
-    errEl.classList.add('show');
-    return;
+    errEl.classList.add('show'); return;
   }
   try {
     const res = await fetch(`${API}/system/owner/reset-password`, fetchOpts('POST', { new_password, confirm_password }));
@@ -422,7 +395,6 @@ async function submitResetPassword() {
   }
 }
 
-// ── AUDIT LOGS ────────────────────────────────────────────────
 const auditState = { page: 1, limit: 15 };
 
 async function loadAuditLogs() {
@@ -435,7 +407,6 @@ async function loadAuditLogs() {
   if (actor)  params.append('actor', actor);
   if (role)   params.append('role', role);
   if (action) params.append('action', action);
-
   try {
     const res = await fetch(`${API}/system/audit-logs?${params}`, fetchOpts('GET'));
     const data = await res.json();
