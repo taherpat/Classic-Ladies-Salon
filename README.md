@@ -276,8 +276,8 @@ real customer numbers yet (see Known Limitations below).
 | Homepage              | https://classicladiessalon.com                         |
 | Book Appointment      | https://classicladiessalon.com/booking.html            |
 | Check Booking Status  | https://classicladiessalon.com/status.html             |
-| Owner Dashboard       | https://classicladiessalon.com/admin.html              |
-| Maintainer Dashboard  | https://classicladiessalon.com/system.html             |
+| Owner Dashboard       | https://classicladiessalon.com/cls-owner-view.html              |
+| Maintainer Dashboard  | https://classicladiessalon.com/cls-maint-j23f.html             |
 
 **Infrastructure:**
 - Frontend: AWS S3 + CloudFront (`d1ei274p5vi7va.cloudfront.net`)
