@@ -66,7 +66,7 @@ const issueOwnerToken = (res, username) => {
   res.cookie('cls_admin_token', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
     maxAge: 8 * 60 * 60 * 1000,
   });
   return res.json({ success: true, message: 'Welcome back, Priyanka!' });
@@ -74,7 +74,7 @@ const issueOwnerToken = (res, username) => {
 
 const logout = async (req, res) => {
   if (req.owner) await logAction(req.owner.username, 'owner', 'logout', null, null, req.ip);
-  res.clearCookie('cls_admin_token', { httpOnly: true, sameSite: 'strict' });
+  res.clearCookie('cls_admin_token', { httpOnly: true, sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
   res.json({ success: true, message: 'Logged out.' });
 };
 
@@ -101,7 +101,7 @@ const changePasswordHandler = async (req, res, next) => {
     const newHash = await bcrypt.hash(new_password, 12);
     await query('UPDATE owner SET password_hash = $1 WHERE id = $2', [newHash, owner.id]);
     await logAction(req.owner.username, 'owner', 'change_password', null, null, req.ip);
-    res.clearCookie('cls_admin_token', { httpOnly: true, sameSite: 'strict' });
+    res.clearCookie('cls_admin_token', { httpOnly: true, sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
     res.json({ success: true, message: 'Password changed successfully. Please log in again.' });
   } catch (err) { next(err); }
 };

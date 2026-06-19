@@ -41,7 +41,7 @@ const login = async (req, res, next) => {
     res.cookie('cls_system_token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
       maxAge: 4 * 60 * 60 * 1000,
     });
 
@@ -53,7 +53,7 @@ const login = async (req, res, next) => {
 // ── LOGOUT ────────────────────────────────────────────────────
 const logout = async (req, res) => {
   await logAction(req.maintainer.username, 'maintainer', 'logout', null, null, req.ip);
-  res.clearCookie('cls_system_token', { httpOnly: true, sameSite: 'strict' });
+  res.clearCookie('cls_system_token', { httpOnly: true, sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
   res.json({ success: true, message: 'Logged out.' });
 };
 
