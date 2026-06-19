@@ -45,7 +45,7 @@ const send = async (to, body) => {
 
 // Format date for messages: "2026-06-10" → "10 Jun 2026"
 const fmtDate = (dateStr) => {
-  const d = new Date(dateStr + 'T00:00:00');
+  const d = new Date(dateStr + 'T00:00:00+05:30');
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
