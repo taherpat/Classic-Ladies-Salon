@@ -12,7 +12,9 @@ Classic-Ladies-Salon/
 ├── frontend/                  # Customer-facing website & booking page
 │   ├── index.html             # Main landing page
 │   ├── booking.html           # 4-step booking flow (no OTP — see Known Limitations)
-│   └── admin.html             # Owner dashboard (separate, no public link)
+│   ├── admin.html             # Owner dashboard (separate, no public link)
+│   ├── status.html            # Customer booking status lookup (ref + phone)
+│   └── system.html            # Hidden maintainer dashboard (no public link)
 │
 ├── backend/                   # Node.js / Express REST API
 │   ├── src/
@@ -26,20 +28,29 @@ Classic-Ladies-Salon/
 │   │   ├── routes/
 │   │   │   ├── index.js       # Root router
 │   │   │   ├── public.js      # Customer routes (no auth)
-│   │   │   └── admin.js       # Owner routes (JWT required)
+│   │   │   ├── admin.js       # Owner routes (JWT required)
+│   │   │   └── system.js      # Maintainer routes (JWT required, hidden)
 │   │   ├── controllers/
 │   │   │   ├── publicController.js
-│   │   │   └── adminController.js
+│   │   │   ├── adminController.js
+│   │   │   └── systemController.js
+│   │   ├── services/
+│   │   │   ├── slotService.js     # Availability engine, IST time logic
+│   │   │   └── twilioService.js   # WhatsApp send helpers (built, not the live path — see Tech Stack)
 │   │   └── app.js             # Express app + middleware
 │   ├── database/
-│   │   ├── schema.sql         # All table definitions + indexes + trigger
-│   │   └── seed.sql           # Services seed data
+│   │   ├── schema.sql              # Phase 1/2 tables + indexes + trigger
+│   │   ├── migration_phase3.sql    # Adds owner + audit_logs tables — REQUIRED, run after schema.sql
+│   │   └── seed.sql                # Services seed data
 │   ├── scripts/
-│   │   └── hashPassword.js    # Utility: generate bcrypt hash for .env
+│   │   ├── hashPassword.js     # Utility: generate bcrypt hash for .env
+│   │   └── seedOwnerToDb.js    # One-time: move owner credentials from .env into the DB
 │   ├── server.js              # Entry point
 │   ├── package.json
 │   ├── railway.toml           # Railway deployment config
-│   └── .env.example           # Environment variable template
+│   ├── .env.example           # Environment variable template
+│   ├── .env.production        # Real database credentials — gitignored
+│   └── .env.test               # Test database credentials — gitignored
 │
 └── README.md
 ```
@@ -54,10 +65,17 @@ Classic-Ladies-Salon/
 | Backend     | Node.js, Express                    |
 | Database    | PostgreSQL (Railway)                |
 | Auth        | JWT in httpOnly cookies (bcryptjs)  |
-| WhatsApp    | Twilio WhatsApp API *(Phase 4 — sandbox)* |
-| OTP         | WhatsApp OTP via Twilio *(Phase 4 — optional until Business API approval)* |
+| Customer notifications | Plain `wa.me` WhatsApp deep links — owner taps to send from her own number, no API needed |
 | Hosting     | Frontend → AWS S3 + CloudFront      |
 |             | Backend → Railway                   |
+
+**Built but not the live path:** Twilio's WhatsApp API and OTP verification are
+fully implemented in the backend (see `twilioService.js`, `/api/public/otp/*`),
+but neither is part of the actual customer flow today. The owner prefers
+calling customers directly to confirm bookings — her established way of doing
+business — so OTP was removed from `booking.html` entirely, and Twilio's
+automated customer-facing messages were replaced by manual tap-to-send `wa.me`
+buttons. Full reasoning in "Known Limitations & Decisions" below.
 
 ---
 
@@ -69,7 +87,7 @@ Classic-Ladies-Salon/
 | `bookings`     | All customer appointments                    |
 | `blocked_slots`| Owner-blocked times (walk-ins, breaks)       |
 | `holidays`     | Full-day closures (Thursdays + special days) |
-| `otps`         | WhatsApp OTP verification records            |
+| `otps`         | WhatsApp OTP records — table exists, but OTP isn't used in the live booking flow (owner confirms by phone call instead) |
 
 ---
 
@@ -106,22 +124,55 @@ Edit `.env` and fill in:
 ```
 DATABASE_URL=postgresql://...
 JWT_SECRET=<generated above>
+JWT_EXPIRES_IN=8h
 OWNER_USERNAME=classic_owner
 OWNER_PASSWORD_HASH=<generated above>
+MAINTAINER_USERNAME=cls_maintainer
+MAINTAINER_PASSWORD_HASH=<generate the same way, for a different password>
 ALLOWED_ORIGINS=http://localhost:3000
+TWILIO_ACCOUNT_SID=          # optional — leave blank if not using WhatsApp alerts
+TWILIO_AUTH_TOKEN=           # optional
+TWILIO_WHATSAPP_FROM=        # optional
+SALON_OWNER_PHONE=           # optional
 ```
 
 ### 4. Run the database schema
 ```bash
 export DATABASE_URL=$(grep '^DATABASE_URL=' .env | cut -d'=' -f2-)
 npm run db:setup
+psql $DATABASE_URL -f database/migration_phase3.sql
+node scripts/seedOwnerToDb.js
 ```
+⚠️ All four lines are required for a fresh database, not just `db:setup` — the
+`owner` and `audit_logs` tables live in `migration_phase3.sql`, a separate file
+that was never folded into `schema.sql`. Skipping it produces a confusing
+`relation "owner" does not exist` error the moment you try to log in, since the
+schema technically finishes "successfully" without it.
 
-### 5. Start the server
+### 5. (Optional) Set up a separate test database
+If you want to safely test new features without risking real customer data,
+repeat steps 1-4 against a second, completely separate Postgres database, then
+keep two env files:
+```bash
+cp .env .env.production   # points at your real database
+cp .env .env.test         # edit just the DATABASE_URL line to point at the test one
+```
+Add these two lines to `package.json`'s `"scripts"` section:
+```json
+"use:prod": "cp .env.production .env",
+"use:test": "cp .env.test .env",
+```
+Then switch between them anytime with `npm run use:test` or `npm run use:prod`
+before starting the server. Both `.env.production` and `.env.test` are already
+covered by the `.env*` wildcard in `.gitignore`, so neither ever gets committed.
+
+### 6. Start the server
 ```bash
 npm run dev
 # API running at http://localhost:3001
-# Health check: http://localhost:3001/health
+# Quick test: http://localhost:3001/api/public/services
+# (Note: there is no real /health route despite an old log line suggesting one —
+#  worth adding a proper one later for production monitoring, but not built yet)
 ```
 
 ---
@@ -133,8 +184,8 @@ npm run dev
 |--------|-----------------------------------|--------------------------------|
 | GET    | `/api/public/services`            | List all active services       |
 | GET    | `/api/public/slots?date=&service_id=` | Available time slots       |
-| POST   | `/api/public/otp/send`            | Send WhatsApp OTP              |
-| POST   | `/api/public/otp/verify`          | Verify OTP                     |
+| POST   | `/api/public/otp/send`            | Send WhatsApp OTP *(exists, unused — see Tech Stack)* |
+| POST   | `/api/public/otp/verify`          | Verify OTP *(exists, unused — see Tech Stack)* |
 | POST   | `/api/public/bookings`            | Create booking                 |
 | GET    | `/api/public/bookings/status/:ref`| Check booking status           |
 | POST   | `/api/public/bookings/cancel/:token` | Self-cancellation           |
@@ -212,9 +263,9 @@ real customer numbers yet (see Known Limitations below).
 | 1     | Express skeleton, DB schema, JWT auth      | ✅ Complete   |
 | 2     | Slot engine, booking logic, admin APIs     | ✅ Complete   |
 | 3     | Password change, maintainer account, security hardening | ✅ Complete |
-| 4     | Twilio WhatsApp + OTP integration          | ✅ Complete (sandbox — see Known Limitations) |
+| 4     | Twilio WhatsApp + OTP integration          | ✅ Built, not the live path — see Known Limitations |
 | 5     | Admin dashboard HTML page                  | ✅ Complete   |
-| 6     | Deploy: S3 + CloudFront + Railway          | ⏳ Pending    |
+| 6     | Deploy: S3 + CloudFront + Railway          | 🚧 In progress — backend live on Railway; frontend (S3+CloudFront) and domain DNS still pending |
 
 ---
 
