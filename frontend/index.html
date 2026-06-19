@@ -685,14 +685,8 @@
     <h2 class="section-heading" style="color:var(--teal-dark)">Our <em>Services</em></h2>
     <p style="font-size:15px;color:var(--text-light);line-height:1.8;margin-top:8px">Select a category to find the service you're looking for.</p>
   </div>
-  <div class="tab-row">
-    <button class="tab active" data-tab="all">All</button>
-    <button class="tab" data-tab="hair">✂️ Hair</button>
-    <button class="tab" data-tab="skin">✨ Skin &amp; Facials</button>
-    <button class="tab" data-tab="makeup">💄 Makeup</button>
-    <button class="tab" data-tab="nails">💅 Nails</button>
-    <button class="tab" data-tab="waxing">🧴 Waxing</button>
-    <button class="tab" data-tab="threading">🎯 Threading</button>
+  <div class="tab-row" id="tabRow">
+    <!-- Tabs generated dynamically by JS based on active service categories -->
   </div>
   <div class="services-grid" id="svcGrid">
     <!-- Populated dynamically by JS from /api/public/services -->
@@ -832,6 +826,11 @@
     hair: '✂️', skin: '✨', makeup: '💄', nails: '💅', waxing: '🧴', threading: '🎯', other: '💁',
   };
 
+  const CATEGORY_LABELS = {
+    hair: '✂️ Hair', skin: '✨ Skin & Facials', makeup: '💄 Makeup',
+    nails: '💅 Nails', waxing: '🧴 Waxing', threading: '🎯 Threading', other: '💁 Other',
+  };
+
   function renderServiceCards(services) {
     const grid = document.getElementById('svcGrid');
     grid.innerHTML = services.map(s => `
@@ -840,6 +839,26 @@
         <div class="svc-name">${s.name}</div>
         <a href="booking.html" class="btn-svc">Book Now</a>
       </div>`).join('');
+
+    // Build tabs from only the categories that actually have active services
+    const categories = [...new Set(services.map(s => s.category))];
+    const tabRow = document.getElementById('tabRow');
+    tabRow.innerHTML = `<button class="tab active" data-tab="all">All</button>` +
+      categories.map(cat =>
+        `<button class="tab" data-tab="${cat}">${CATEGORY_LABELS[cat] || cat}</button>`
+      ).join('');
+
+    // Wire up tab click filtering
+    tabRow.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabRow.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const sel = tab.dataset.tab;
+        document.querySelectorAll('.service-card').forEach(card => {
+          card.classList.toggle('visible', sel === 'all' || card.dataset.cat === sel);
+        });
+      });
+    });
   }
 
   async function loadHomeServices() {
@@ -871,17 +890,8 @@
     document.getElementById('mobileMenu').classList.remove('open');
   }
 
-  // Service tabs — delegated so it still works after cards are re-rendered dynamically
-  document.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      const sel = tab.dataset.tab;
-      document.querySelectorAll('.service-card').forEach(card => {
-        card.classList.toggle('visible', sel === 'all' || card.dataset.cat === sel);
-      });
-    });
-  });
+  // Service tabs — now generated dynamically inside renderServiceCards()
+  // (removed hardcoded handler here — tabs only show categories with active services)
 
   // Scroll reveal
   const io = new IntersectionObserver((entries) => {
