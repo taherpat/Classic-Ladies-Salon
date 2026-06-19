@@ -45,7 +45,19 @@ const send = async (to, body) => {
 
 // Format date for messages: "2026-06-10" → "10 Jun 2026"
 const fmtDate = (dateStr) => {
-  const dateString = typeof dateStr === 'string' ? dateStr : dateStr.toISOString().split('T')[0]; const d = new Date(dateString + 'T00:00:00+05:30');
+  // PostgreSQL returns dates as Date objects or YYYY-MM-DD strings
+  // Extract the date part directly without timezone conversion
+  let datePart;
+  if (dateStr instanceof Date) {
+    // Get YYYY-MM-DD directly from the object's UTC values to avoid timezone shift
+    const y = dateStr.getUTCFullYear();
+    const m = String(dateStr.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(dateStr.getUTCDate()).padStart(2, '0');
+    datePart = `${y}-${m}-${d}`;
+  } else {
+    datePart = String(dateStr).split('T')[0];
+  }
+  const d = new Date(datePart + 'T00:00:00+05:30');
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
