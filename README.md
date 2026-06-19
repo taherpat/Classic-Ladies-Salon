@@ -265,11 +265,33 @@ real customer numbers yet (see Known Limitations below).
 | 3     | Password change, maintainer account, security hardening | ✅ Complete |
 | 4     | Twilio WhatsApp + OTP integration          | ✅ Built, not the live path — see Known Limitations |
 | 5     | Admin dashboard HTML page                  | ✅ Complete   |
-| 6     | Deploy: S3 + CloudFront + Railway          | 🚧 In progress — backend live on Railway; frontend (S3+CloudFront) and domain DNS still pending |
+| 6     | Deploy: S3 + CloudFront + Railway          | ✅ Complete — live at https://classicladiessalon.com |
 
 ---
 
-## 🛠️ Owner & Maintainer Tools (Phase 5)
+## 🌐 Live URLs
+
+| Page                  | URL                                                    |
+|-----------------------|--------------------------------------------------------|
+| Homepage              | https://classicladiessalon.com                         |
+| Book Appointment      | https://classicladiessalon.com/booking.html            |
+| Check Booking Status  | https://classicladiessalon.com/status.html             |
+| Owner Dashboard       | https://classicladiessalon.com/admin.html              |
+| Maintainer Dashboard  | https://classicladiessalon.com/system.html             |
+
+**Infrastructure:**
+- Frontend: AWS S3 + CloudFront (`d1ei274p5vi7va.cloudfront.net`)
+- Backend: Railway (`classic-ladies-salon-production.up.railway.app`)
+- Database: Railway PostgreSQL (internal network, no egress fees)
+- Domain: Porkbun → CloudFront via ALIAS record
+- SSL: AWS ACM certificate (covers apex + www)
+
+**Deployment notes:**
+- Frontend updates: `aws s3 sync . s3://classicladiessalon.com --exclude "*" --include "*.html" --content-type "text/html"` then invalidate CloudFront cache
+- Backend updates: push to GitHub — Railway auto-deploys on every push to `main`
+- Cookies use `sameSite: 'none'` in production (required for cross-domain between CloudFront and Railway) and `sameSite: 'strict'` locally
+
+---
 
 **Services management** — owner can add, edit, hide, or permanently delete
 services from `admin.html`'s Services tab. Hiding removes a service from
