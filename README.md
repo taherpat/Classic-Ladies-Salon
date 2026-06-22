@@ -3,6 +3,10 @@
 > Full-stack appointment booking system for **Classic Ladies Salon**, Wanawadi, Pune.
 > Customers book online, owner manages from a secure dashboard, both get notified via WhatsApp.
 
+🌐 **Live site:** [classicladiessalon.com](https://classicladiessalon.com)
+
+> **v1.0 — Actively maintained.** Currently in live production use. Bugs and edge cases identified during local development and post-deployment are tracked and resolved on an ongoing basis.
+
 ---
 
 ## 🗂 Project Structure
@@ -276,8 +280,8 @@ real customer numbers yet (see Known Limitations below).
 | Homepage              | https://classicladiessalon.com                         |
 | Book Appointment      | https://classicladiessalon.com/booking.html            |
 | Check Booking Status  | https://classicladiessalon.com/status.html             |
-| Owner Dashboard       | https://classicladiessalon.com/cls-owner-view.html              |
-| Maintainer Dashboard  | https://classicladiessalon.com/cls-maint-j23f.html             |
+| Owner Dashboard       | https://classicladiessalon.com/admin.html              |
+| Maintainer Dashboard  | https://classicladiessalon.com/system.html             |
 
 **Infrastructure:**
 - Frontend: AWS S3 + CloudFront (`d1ei274p5vi7va.cloudfront.net`)
@@ -381,7 +385,7 @@ Revisit only if manual tap-to-send becomes too much friction at higher volume.
 
 ---
 
-## 🐛 Notable Bugs Fixed (Phase 5)
+## 🐛 Notable Bugs Fixed
 
 - **Slot picker showed times already in the past as bookable.** The backend
   now computes "today" and "current time" in IST explicitly (never relies on
