@@ -219,6 +219,12 @@ const fetchOpts = (method, body) => ({
   ...(body ? { body: JSON.stringify(body) } : {}),
 });
 
+// Escapes HTML special characters before inserting data into innerHTML — defense in
+// depth for audit log fields (reasons/details can carry booking-derived text).
+const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[c]));
+
 function togglePw(inputId, btn) {
   const input = document.getElementById(inputId);
   const showing = input.type === 'text';
@@ -296,7 +302,7 @@ async function loadOwnerStatus() {
       <div class="status-grid">
         <div class="status-item">
           <div class="label">Username</div>
-          <div class="value">${o.username}</div>
+          <div class="value">${escapeHtml(o.username)}</div>
         </div>
         <div class="status-item">
           <div class="label">Status</div>
@@ -419,11 +425,11 @@ async function loadAuditLogs() {
     el.innerHTML = data.logs.map(l => `
       <div class="list-row">
         <div class="list-row-top">
-          <span class="list-row-actor">${l.actor} <span class="role-badge ${l.actor_role}">${l.actor_role}</span></span>
+          <span class="list-row-actor">${escapeHtml(l.actor)} <span class="role-badge ${l.actor_role}">${l.actor_role}</span></span>
           <span class="list-row-time">${l.created_at}</span>
         </div>
-        <div class="list-row-action">${l.action}${l.target ? ` — <b>${l.target}</b>` : ''}</div>
-        ${l.details ? `<div class="list-row-detail">${l.details}</div>` : ''}
+        <div class="list-row-action">${escapeHtml(l.action)}${l.target ? ` — <b>${escapeHtml(l.target)}</b>` : ''}</div>
+        ${l.details ? `<div class="list-row-detail">${escapeHtml(l.details)}</div>` : ''}
       </div>`).join('');
     renderAuditPagination(data.pagination);
   } catch (e) {

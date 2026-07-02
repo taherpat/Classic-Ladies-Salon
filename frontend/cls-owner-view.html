@@ -514,6 +514,12 @@ const fetchOpts = (method, body) => ({
   ...(body ? { body: JSON.stringify(body) } : {}),
 });
 
+// Escapes HTML special characters before inserting untrusted data (customer name,
+// notes, rejection reason, etc.) into innerHTML — prevents stored XSS from booking form input.
+const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[c]));
+
 const fmtDate = (dateStr) => {
   if (!dateStr) return '—';
   const str = dateStr.toString();
@@ -779,11 +785,11 @@ function renderBookingCard(b, compact) {
           ${otpBadge}
         </div>
         <div class="booking-detail">
-          <b>${b.customer_name}</b> · ${b.customer_phone} · ${b.service_name}<br>
+          <b>${escapeHtml(b.customer_name)}</b> · ${b.customer_phone} · ${escapeHtml(b.service_name)}<br>
           ${compact ? '' : `📅 ${fmtDate(b.appointment_date)} · `}🕐 ${fmtTime(b.start_time)} – ${fmtTime(b.end_time)}
         </div>
-        ${b.notes ? `<div class="booking-notes">📝 ${b.notes}</div>` : ''}
-        ${b.status === 'rejected' && b.rejection_reason ? `<div class="booking-notes">Reason: ${b.rejection_reason}</div>` : ''}
+        ${b.notes ? `<div class="booking-notes">📝 ${escapeHtml(b.notes)}</div>` : ''}
+        ${b.status === 'rejected' && b.rejection_reason ? `<div class="booking-notes">Reason: ${escapeHtml(b.rejection_reason)}</div>` : ''}
         <div class="booking-notes" style="font-style:normal;color:#AAA;font-size:11px;margin-top:6px;">
           🕐 Requested: ${fmtDateTime(b.created_at)}
           ${b.updated_at && b.updated_at !== b.created_at ? ` · Last updated: ${fmtDateTime(b.updated_at)}` : ''}
