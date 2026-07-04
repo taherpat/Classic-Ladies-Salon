@@ -206,7 +206,7 @@ const createBookingHandler = async (req, res, next) => {
       const conflict = await client.query(
         `SELECT id FROM bookings
          WHERE appointment_date = $1
-           AND status IN ('pending','approved')
+           AND status IN ('pending','approved','completed')
            AND start_time < $3::time
            AND end_time   > $2::time`,
         [date, startTime24, endTime24]

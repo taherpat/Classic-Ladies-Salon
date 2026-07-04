@@ -111,7 +111,7 @@ const getAvailableSlots = async (date, serviceId) => {
   // 6. Fetch taken ranges for this date
   const bookings = await query(
     `SELECT start_time::text, end_time::text FROM bookings
-     WHERE appointment_date = $1 AND status IN ('pending','approved')`,
+     WHERE appointment_date = $1 AND status IN ('pending','approved','completed')`,
     [date]
   );
   const blocked = await query(

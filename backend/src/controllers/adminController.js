@@ -336,7 +336,7 @@ const rescheduleBookingHandler = async (req, res, next) => {
     // Conflict check — exclude this booking's own row since we're moving it
     const conflict = await query(
       `SELECT id FROM bookings
-       WHERE appointment_date = $1 AND status IN ('pending','approved') AND id != $4
+       WHERE appointment_date = $1 AND status IN ('pending','approved','completed') AND id != $4
          AND start_time < $3::time AND end_time > $2::time`,
       [date, startTime24, endTime24, id]
     );
