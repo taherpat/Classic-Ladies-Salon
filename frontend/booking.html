@@ -1012,7 +1012,8 @@
       const bData = await bRes.json();
 
       if (!bData.success) {
-        errEl.textContent = bData.error || 'Could not create booking. Please try again.';
+        const specificMessage = bData.details?.[0]?.message;
+        errEl.textContent = specificMessage || bData.error || 'Could not create booking. Please try again.';
         errEl.classList.add('visible');
         btn.disabled = false;
         btn.textContent = 'Submit Booking Request →';
