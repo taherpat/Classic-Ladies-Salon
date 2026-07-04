@@ -143,7 +143,10 @@ const getBookings = async (req, res, next) => {
               b.status, b.notes, b.rejection_reason, b.created_at, b.updated_at,
               s.name AS service_name, s.category
        FROM bookings b JOIN services s ON b.service_id = s.id
-       ${where} ORDER BY (b.appointment_date >= CURRENT_DATE) DESC, b.appointment_date ASC, b.start_time ASC
+       ${where} ORDER BY
+         CASE WHEN b.appointment_date >= CURRENT_DATE THEN b.appointment_date END ASC,
+         CASE WHEN b.appointment_date < CURRENT_DATE  THEN b.appointment_date END DESC,
+         b.start_time ASC
        LIMIT $${p} OFFSET $${p+1}`,
       [...params, parseInt(limit), offset]
     );

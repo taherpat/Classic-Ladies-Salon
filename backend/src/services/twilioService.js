@@ -109,7 +109,8 @@ const notifyCustomerApproved = async (booking) => {
     `📅 *Date:* ${fmtDate(booking.appointment_date)}\n` +
     `🕐 *Time:* ${fmtTime(booking.start_time)}\n` +
     `🔖 *Ref:* ${booking.booking_ref}\n\n` +
-    `📍 Anusaya Enclave, Shop No. 22, Jagtap Chowk, Wanawadi, Pune\n\n` +
+    `📍 Anusaya Enclave, Shop No. 22, Jagtap Chowk, Wanawadi, Pune\n` +
+    `🗺️ https://maps.app.goo.gl/ta6CFBktAC5Kzzm69\n\n` +
     `See you soon! 🌸`;
   return send(booking.customer_phone, body);
 };
