@@ -16,9 +16,9 @@ Classic-Ladies-Salon/
 ├── frontend/                  # Customer-facing website & booking page
 │   ├── index.html             # Main landing page
 │   ├── booking.html           # 4-step booking flow (no OTP — see Known Limitations)
-│   ├── admin.html             # Owner dashboard (separate, no public link)
+│   ├── cls-owner-view.html    # Owner dashboard (renamed from admin.html — obscured URL, no public link)
 │   ├── status.html            # Customer booking status lookup (ref + phone)
-│   └── system.html            # Hidden maintainer dashboard (no public link)
+│   └── cls-maint-j23f.html    # Hidden maintainer dashboard (renamed from system.html — obscured URL, no public link)
 │
 ├── backend/                   # Node.js / Express REST API
 │   ├── src/
@@ -40,7 +40,7 @@ Classic-Ladies-Salon/
 │   │   │   └── systemController.js
 │   │   ├── services/
 │   │   │   ├── slotService.js     # Availability engine, IST time logic
-│   │   │   └── twilioService.js   # WhatsApp send helpers (built, not the live path — see Tech Stack)
+│   │   │   └── twilioService.js   # WhatsApp send helpers (Sandbox-limited — see Known Limitations)
 │   │   └── app.js             # Express app + middleware
 │   ├── database/
 │   │   ├── schema.sql              # Phase 1/2 tables + indexes + trigger
@@ -51,7 +51,8 @@ Classic-Ladies-Salon/
 │   │   └── seedOwnerToDb.js    # One-time: move owner credentials from .env into the DB
 │   ├── server.js              # Entry point
 │   ├── package.json
-│   ├── railway.toml           # Railway deployment config
+│   ├── Dockerfile             # Containerized build — works on Render, or any Docker-compatible host
+│   ├── .dockerignore
 │   ├── .env.example           # Environment variable template
 │   ├── .env.production        # Real database credentials — gitignored
 │   └── .env.test               # Test database credentials — gitignored
@@ -66,20 +67,29 @@ Classic-Ladies-Salon/
 | Layer       | Technology                          |
 |-------------|-------------------------------------|
 | Frontend    | HTML, CSS, Vanilla JS               |
-| Backend     | Node.js, Express                    |
-| Database    | PostgreSQL (Railway)                |
+| Backend     | Node.js, Express (containerized via Docker) |
+| Database    | PostgreSQL (Neon — serverless, free tier) |
 | Auth        | JWT in httpOnly cookies (bcryptjs)  |
-| Customer notifications | Plain `wa.me` WhatsApp deep links — owner taps to send from her own number, no API needed |
+| Customer notifications | Plain `wa.me` WhatsApp deep links — owner taps to send from her own number — **plus** automated Twilio WhatsApp Sandbox messages, which only reach numbers that have joined the sandbox (see Known Limitations) |
 | Hosting     | Frontend → AWS S3 + CloudFront      |
-|             | Backend → Railway                   |
+|             | Backend → Render (free tier)        |
+| Monitoring  | UptimeRobot (frontend + backend health checks, 5 min interval) |
 
-**Built but not the live path:** Twilio's WhatsApp API and OTP verification are
-fully implemented in the backend (see `twilioService.js`, `/api/public/otp/*`),
-but neither is part of the actual customer flow today. The owner prefers
-calling customers directly to confirm bookings — her established way of doing
-business — so OTP was removed from `booking.html` entirely, and Twilio's
-automated customer-facing messages were replaced by manual tap-to-send `wa.me`
-buttons. Full reasoning in "Known Limitations & Decisions" below.
+**Migration note:** this project ran on Railway (backend + database) through early
+July 2026. Railway's free trial credit expired, so both were migrated: backend to
+Render, database to Neon. No application code changed as part of this — both
+platforms are read from `DATABASE_URL`/environment variables the same way Railway
+was, which is the direct payoff of following twelve-factor config practices from
+the start.
+
+**Built and partially live:** Twilio's WhatsApp Sandbox integration is real and
+running (owner notifications, customer confirmations/rejections, reminders), but
+the Sandbox can only deliver to phone numbers that have explicitly joined it —
+real customers haven't. A production WhatsApp Business API sender (Meta Business
+verification + approved templates) is planned but not yet done. Until then, the
+`wa.me` tap-to-send buttons on the owner dashboard are the dependable path for
+reaching customers; OTP verification exists in the backend but isn't wired into
+the frontend flow. Full reasoning in "Known Limitations & Decisions" below.
 
 ---
 
@@ -175,8 +185,7 @@ covered by the `.env*` wildcard in `.gitignore`, so neither ever gets committed.
 npm run dev
 # API running at http://localhost:3001
 # Quick test: http://localhost:3001/api/public/services
-# (Note: there is no real /health route despite an old log line suggesting one —
-#  worth adding a proper one later for production monitoring, but not built yet)
+# Health check: http://localhost:3001/health — used by Render and UptimeRobot in production
 ```
 
 ---
@@ -204,7 +213,7 @@ npm run dev
 | POST   | `/api/system/owner/unlock`            | Unlock owner account           |
 | GET    | `/api/system/audit-logs`              | View all audit logs            |
 
-`system.html` is the browser UI for these six endpoints — see "Owner & Maintainer
+`cls-maint-j23f.html` is the browser UI for these six endpoints — see "Owner & Maintainer
 Tools" below for exactly what it can (and deliberately can't) do.
 
 ### Admin (JWT required)
@@ -269,7 +278,8 @@ real customer numbers yet (see Known Limitations below).
 | 3     | Password change, maintainer account, security hardening | ✅ Complete |
 | 4     | Twilio WhatsApp + OTP integration          | ✅ Built, not the live path — see Known Limitations |
 | 5     | Admin dashboard HTML page                  | ✅ Complete   |
-| 6     | Deploy: S3 + CloudFront + Railway          | ✅ Complete — live at https://classicladiessalon.com |
+| 6     | Deploy: S3 + CloudFront + Railway          | ✅ Complete — later migrated (see Phase 7) |
+| 7     | Migrate off Railway (trial expired): backend → Render, database → Neon; security audit (stored XSS fix, leaked credential file scrubbed from git history); UptimeRobot monitoring added | ✅ Complete — live at https://classicladiessalon.com |
 
 ---
 
@@ -280,25 +290,28 @@ real customer numbers yet (see Known Limitations below).
 | Homepage              | https://classicladiessalon.com                         |
 | Book Appointment      | https://classicladiessalon.com/booking.html            |
 | Check Booking Status  | https://classicladiessalon.com/status.html             |
-| Owner Dashboard       | https://classicladiessalon.com/admin.html              |
-| Maintainer Dashboard  | https://classicladiessalon.com/system.html             |
+| Owner Dashboard       | https://classicladiessalon.com/cls-owner-view.html      |
+| Maintainer Dashboard  | https://classicladiessalon.com/cls-maint-j23f.html      |
 
 **Infrastructure:**
 - Frontend: AWS S3 + CloudFront (`d1ei274p5vi7va.cloudfront.net`)
-- Backend: Railway (`classic-ladies-salon-production.up.railway.app`)
-- Database: Railway PostgreSQL (internal network, no egress fees)
+- Backend: Render (`classic-ladies-salon.onrender.com`) — free tier, spins down after 15 min idle
+- Database: Neon serverless PostgreSQL (`ap-southeast-1`, Singapore) — free tier, scales to zero when inactive
 - Domain: Porkbun → CloudFront via ALIAS record
 - SSL: AWS ACM certificate (covers apex + www)
+- Monitoring: UptimeRobot, two monitors (frontend + backend `/health`), 5 min interval
 
 **Deployment notes:**
-- Frontend updates: `aws s3 sync . s3://classicladiessalon.com --exclude "*" --include "*.html" --content-type "text/html"` then invalidate CloudFront cache
-- Backend updates: push to GitHub — Railway auto-deploys on every push to `main`
-- Cookies use `sameSite: 'none'` in production (required for cross-domain between CloudFront and Railway) and `sameSite: 'strict'` locally
+- Frontend updates: `aws s3 sync . s3://classicladiessalon.com --exclude "*" --include "*.html" --content-type "text/html"` then invalidate CloudFront cache — run from inside `frontend/`
+- Backend updates: push to GitHub — Render auto-deploys on every push to `main`
+- Cookies use `sameSite: 'none'` in production (required for cross-domain between CloudFront and Render) and `sameSite: 'strict'` locally
 
 ---
 
+## 🔧 Owner & Maintainer Tools
+
 **Services management** — owner can add, edit, hide, or permanently delete
-services from `admin.html`'s Services tab. Hiding removes a service from
+services from `cls-owner-view.html`'s Services tab. Hiding removes a service from
 `index.html`/`booking.html` immediately but keeps it on past bookings.
 Deletion is only allowed when a service has zero bookings ever associated
 with it (checked server-side); anything with booking history can only be
@@ -312,21 +325,21 @@ excluding the booking's own row) or cancel (with an optional reason). Both
 actions get a "📲 Notify on WhatsApp" tap-to-send button, same pattern as
 approve/reject.
 
-**`system.html`** — a separate, hidden maintainer dashboard (dark slate/gold
-theme, deliberately distinct from `admin.html`'s teal so the two are never
+**`cls-maint-j23f.html`** — a separate, hidden maintainer dashboard (dark slate/gold
+theme, deliberately distinct from `cls-owner-view.html`'s teal so the two are never
 confused). Shows owner account status (locked/active, failed attempts, last
 login), lets the maintainer reset the owner's password or unlock the account,
 and includes a filterable, paginated audit log viewer. Not linked from any
 public page — reached only via its direct URL once served locally.
 
-This is intentionally the *full* scope of what `system.html` can do — it
+This is intentionally the *full* scope of what `cls-maint-j23f.html` can do — it
 cannot touch the database directly, change Twilio/environment settings, or
 do anything to bookings/services. Terminal/server access remains a strictly
 higher trust tier than the web page, on purpose: it's the only way to reset
 the *maintainer's own* password (via the bcrypt one-liner in Phase 3, not a
 web form), since allowing that through a web page would mean anyone who got
 into the page could lock the maintainer out of their own recovery path.
-`system.html` is a convenience layer for routine owner support; the harder,
+`cls-maint-j23f.html` is a convenience layer for routine owner support; the harder,
 terminal-only path stays reserved for the one scenario where everything else
 is lost.
 
@@ -410,6 +423,37 @@ Revisit only if manual tap-to-send becomes too much friction at higher volume.
   15-minutes ceiling as failed ones,** so repeated *correct* logins during
   normal use could lock the owner or maintainer out. Fixed with
   `skipSuccessfulRequests: true` — only wrong passwords count now.
+- **Stored XSS via booking `customer_name`/`notes`/`rejection_reason`.** These
+  fields came from the public, unauthenticated booking form and were rendered
+  into `innerHTML` on the owner/maintainer dashboards with zero escaping —
+  anyone submitting a booking could run arbitrary JS in the owner's/
+  maintainer's authenticated session the moment they viewed it. Fixed with an
+  `escapeHtml()` helper applied to every customer-controlled field before
+  rendering, in both `cls-owner-view.html` and `cls-maint-j23f.html`.
+- **Completed bookings didn't block their own time slot,** so once a booking
+  was marked "Completed," the exact same date+time became bookable again by
+  someone else. All slot-conflict queries (`slotService.js`,
+  `publicController.js`, `adminController.js`) now treat `completed` the same
+  as `pending`/`approved` for availability purposes — only `rejected`/
+  `cancelled` free a slot.
+- **Phone validation accepted any 10 digits,** including `1234567890` or
+  `6000000000`. Tightened to require a valid Indian mobile prefix (`[6-9]`)
+  and reject numbers where the last 9 digits are all identical.
+- **Generic "Validation failed" shown to customers** regardless of which
+  field actually failed or why. The backend already returned a specific
+  per-field `details[].message` — the frontend just wasn't reading it.
+  `booking.html` now surfaces the actual reason (e.g. "Enter a valid 10-digit
+  Indian mobile number") instead of the generic top-level message.
+- **"This Week" stat card had an empty `onclick=""`** — never wired up, did
+  nothing when clicked. Added a `dateFrom` filter (backend) and a
+  `goToThisWeek()` handler (frontend) matching the same Monday-onward IST
+  date range already used by the stats counter.
+- **A cookie jar file (`system-cookies.txt`) containing a real maintainer JWT
+  was committed to the public repo,** re-added across multiple commits despite
+  once being removed. The token itself had already expired by the time this
+  was found, but the file and its full git history were scrubbed with
+  `git filter-repo`, and `.gitignore` was fixed (`*cookies*.txt`) to stop it
+  recurring.
 
 ---
 
