@@ -130,14 +130,20 @@ const getAvailableSlots = async (date, serviceId) => {
     })),
   ];
 
-  // 7. Mark each slot available or not — also block past times if booking for today
+// Minimum lead time between booking and appointment start — gives the owner
+// realistic time to notice the WhatsApp alert, call the customer, and confirm
+// before the slot arrives (there's no OTP; every booking is confirmed by phone).
+const MIN_LEAD_MINUTES = 120;
+
+  // 7. Mark each slot available or not — also block past times (and anything
+  //    inside the minimum lead-time window) if booking for today
   const isToday = date === todayIST;
   const nowMinutes = isToday ? getISTMinutesNow() : null;
 
   const slots = allSlots.map(t => {
     const slotStart = timeToMinutes(t);
     const slotEnd   = slotStart + svc.duration_minutes + BUFFER;
-    const isPast    = isToday && slotStart <= nowMinutes;
+    const isPast    = isToday && slotStart <= nowMinutes + MIN_LEAD_MINUTES;
     const available = !isPast && !taken.some(r => overlaps(slotStart, slotEnd, r.s, r.e));
     return { time: t, display: formatDisplay(t), available };
   });
@@ -149,4 +155,4 @@ const getAvailableSlots = async (date, serviceId) => {
   };
 };
 
-module.exports = { getAvailableSlots, parseTimeInput, minutesToTime, timeToMinutes, isThursday, BUFFER };
+module.exports = { getAvailableSlots, parseTimeInput, minutesToTime, timeToMinutes, isThursday, BUFFER, MIN_LEAD_MINUTES };

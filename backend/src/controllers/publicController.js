@@ -3,7 +3,7 @@
 const jwt    = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { query, withTransaction } = require('../config/db');
-const { getAvailableSlots, parseTimeInput, timeToMinutes, BUFFER } = require('../services/slotService');
+const { getAvailableSlots, parseTimeInput, timeToMinutes, BUFFER, MIN_LEAD_MINUTES } = require('../services/slotService');
 const { validate } = require('../middleware/validate');
 const { createBookingSchema, sendOtpSchema, verifyOtpSchema } = require('../schemas/index');
 const { sendOtpMessage, notifyOwnerNewBooking } = require('../services/twilioService');
@@ -180,8 +180,8 @@ const createBookingHandler = async (req, res, next) => {
         timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false,
       }).split(':');
       const nowMinutes = parseInt(nowParts[0], 10) * 60 + parseInt(nowParts[1], 10);
-      if (timeToMinutes(startTime24) <= nowMinutes) {
-        return res.status(400).json({ success: false, error: 'This time has already passed. Please choose a later slot.' });
+      if (timeToMinutes(startTime24) <= nowMinutes + MIN_LEAD_MINUTES) {
+        return res.status(400).json({ success: false, error: 'This slot is too close to the current time. Please book at least 2 hours in advance so Priyanka has time to confirm.' });
       }
     }
 
