@@ -15,6 +15,11 @@ const CLOSE_MINUTES = 20 * 60 + 30;  // 8:30 PM  = 1230 min
 const BUFFER        = 15;            // 15-min gap between bookings
 const INTERVAL      = 30;            // 30-min slots
 
+// Minimum lead time between booking and appointment start — gives the owner
+// realistic time to notice the WhatsApp alert, call the customer, and confirm
+// before the slot arrives (there's no OTP; every booking is confirmed by phone).
+const MIN_LEAD_MINUTES = 120;
+
 // ── TIME UTILITIES ────────────────────────────────────────────
 
 // "11:30" or "11:30:00" → 690 (minutes from midnight)
@@ -129,11 +134,6 @@ const getAvailableSlots = async (date, serviceId) => {
       e: timeToMinutes(r.end_time.substring(0, 5)),
     })),
   ];
-
-// Minimum lead time between booking and appointment start — gives the owner
-// realistic time to notice the WhatsApp alert, call the customer, and confirm
-// before the slot arrives (there's no OTP; every booking is confirmed by phone).
-const MIN_LEAD_MINUTES = 120;
 
   // 7. Mark each slot available or not — also block past times (and anything
   //    inside the minimum lead-time window) if booking for today
