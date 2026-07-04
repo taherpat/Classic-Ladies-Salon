@@ -1,9 +1,13 @@
 const { z } = require('zod');
 
+const phoneSchema = z.string()
+  .regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number')
+  .refine((val) => !/^\d(\d)\1{8}$/.test(val), 'Enter a valid 10-digit Indian mobile number');
+
 // ── PUBLIC ─────────────────────────────────────────────────────
 const createBookingSchema = z.object({
   name:            z.string().min(2).max(100).trim(),
-  phone:           z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
+  phone:           phoneSchema,
   service_id:      z.number({ invalid_type_error: 'service_id must be a number' }).int().positive(),
   date:            z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
   start_time:      z.string().min(4),
@@ -12,11 +16,11 @@ const createBookingSchema = z.object({
 });
 
 const sendOtpSchema = z.object({
-  phone: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
+  phone: phoneSchema,
 });
 
 const verifyOtpSchema = z.object({
-  phone: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
+  phone: phoneSchema,
   code:  z.string().length(6, 'OTP must be 6 digits'),
 });
 

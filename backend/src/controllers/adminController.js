@@ -130,11 +130,12 @@ const getStats = async (req, res, next) => {
 // ── BOOKINGS ──────────────────────────────────────────────────
 const getBookings = async (req, res, next) => {
   try {
-    const { status, date, page = 1, limit = 20 } = req.query;
+    const { status, date, dateFrom, page = 1, limit = 20 } = req.query;
     const offset = (parseInt(page) - 1) * parseInt(limit);
     const conditions = []; const params = []; let p = 1;
-    if (status) { conditions.push(`b.status = $${p++}`); params.push(status); }
-    if (date)   { conditions.push(`b.appointment_date = $${p++}`); params.push(date); }
+    if (status)   { conditions.push(`b.status = $${p++}`); params.push(status); }
+    if (date)     { conditions.push(`b.appointment_date = $${p++}`); params.push(date); }
+    if (dateFrom) { conditions.push(`b.appointment_date >= $${p++}`); params.push(dateFrom); }
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const data = await query(
       `SELECT b.id, b.booking_ref, b.customer_name, b.customer_phone,

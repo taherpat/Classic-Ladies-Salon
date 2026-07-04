@@ -287,7 +287,7 @@ input,select,textarea{font-family:inherit;}
       <div class="stat-card" data-filter="" onclick="goToToday()">
         <div class="stat-num" id="statToday">—</div><div class="stat-label">Today</div>
       </div>
-      <div class="stat-card" data-filter="" onclick="">
+      <div class="stat-card" data-filter="this_week" onclick="goToThisWeek()">
         <div class="stat-num" id="statWeek">—</div><div class="stat-label">This Week</div>
       </div>
     </div>
@@ -312,7 +312,7 @@ input,select,textarea{font-family:inherit;}
       <div class="panel-header">
         <h2>All Bookings</h2>
         <div class="filter-bar">
-          <select id="filterStatus" onchange="bookingsState.page=1;loadBookings();">
+          <select id="filterStatus" onchange="bookingsState.dateFrom=null;bookingsState.page=1;loadBookings();">
             <option value="">All Statuses</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
@@ -320,8 +320,8 @@ input,select,textarea{font-family:inherit;}
             <option value="cancelled">Cancelled</option>
             <option value="completed">Completed</option>
           </select>
-          <input type="date" id="filterDate" onchange="bookingsState.page=1;loadBookings();">
-          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('filterStatus').value='';document.getElementById('filterDate').value='';bookingsState.page=1;loadBookings();">Clear</button>
+          <input type="date" id="filterDate" onchange="bookingsState.dateFrom=null;bookingsState.page=1;loadBookings();">
+          <button class="btn btn-ghost btn-sm" onclick="bookingsState.dateFrom=null;document.getElementById('filterStatus').value='';document.getElementById('filterDate').value='';bookingsState.page=1;loadBookings();">Clear</button>
         </div>
       </div>
       <div id="bookingsList"><div class="loading-text">Loading...</div></div>
@@ -636,14 +636,35 @@ async function loadStats() {
 }
 
 function filterByStat(status) {
+  bookingsState.dateFrom = null;
   switchTab('bookings');
   document.getElementById('filterStatus').value = status === 'all' ? '' : status;
+  document.getElementById('filterDate').value = '';
   bookingsState.page = 1;
   loadBookings();
   document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active'));
   document.querySelector(`.stat-card[data-filter="${status}"]`)?.classList.add('active');
 }
 function goToToday() { switchTab('today'); }
+
+// Monday of the current week, in IST — matches the backend's this_week stat definition
+function mondayOfThisWeekIST() {
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const day = now.getDay(); // 0 = Sun ... 6 = Sat
+  const diffToMonday = (day === 0 ? -6 : 1 - day);
+  now.setDate(now.getDate() + diffToMonday);
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+function goToThisWeek() {
+  switchTab('bookings');
+  document.getElementById('filterStatus').value = '';
+  document.getElementById('filterDate').value = '';
+  bookingsState.dateFrom = mondayOfThisWeekIST();
+  bookingsState.page = 1;
+  loadBookings();
+  document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active'));
+  document.querySelector('.stat-card[data-filter="this_week"]')?.classList.add('active');
+}
 
 // ════════════════════════════════════════════════════════════
 // TABS
@@ -681,7 +702,7 @@ async function loadToday() {
 // ════════════════════════════════════════════════════════════
 // ALL BOOKINGS
 // ════════════════════════════════════════════════════════════
-const bookingsState = { page: 1, limit: 10 };
+const bookingsState = { page: 1, limit: 10, dateFrom: null };
 
 async function loadBookings() {
   const el = document.getElementById('bookingsList');
@@ -690,7 +711,11 @@ async function loadBookings() {
   const date   = document.getElementById('filterDate').value;
   const params = new URLSearchParams({ page: bookingsState.page, limit: bookingsState.limit });
   if (status) params.append('status', status);
-  if (date)   params.append('date', date);
+  if (bookingsState.dateFrom) {
+    params.append('dateFrom', bookingsState.dateFrom);
+  } else if (date) {
+    params.append('date', date);
+  }
 
   try {
     const res = await fetch(`${API}/admin/bookings?${params}`, fetchOpts('GET'));
