@@ -138,6 +138,11 @@ input,select{font-family:inherit;}
   </div>
 
   <div class="container">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+      <button class="btn btn-ghost btn-sm" onclick="refreshAll(this)" title="Reload owner status and audit logs">
+        🔄 Refresh
+      </button>
+    </div>
     <div class="card">
       <h2>Owner Account</h2>
       <div class="error-box" id="ownerError"></div>
@@ -402,6 +407,16 @@ async function submitResetPassword() {
 }
 
 const auditState = { page: 1, limit: 15 };
+
+async function refreshAll(btn) {
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '🔄 Refreshing...';
+  await loadOwnerStatus();
+  await loadAuditLogs();
+  btn.disabled = false;
+  btn.textContent = original;
+}
 
 async function loadAuditLogs() {
   const el = document.getElementById('auditList');

@@ -271,6 +271,11 @@ input,select,textarea{font-family:inherit;}
   <div class="container">
 
     <!-- Stats -->
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+      <button class="btn btn-ghost btn-sm" onclick="refreshAll(this)" title="Check for new bookings without reloading the page">
+        🔄 Refresh
+      </button>
+    </div>
     <div class="stats-grid" id="statsGrid">
       <div class="stat-card active" data-filter="all" onclick="filterByStat('all')">
         <div class="stat-num" id="statTotal">—</div><div class="stat-label">Total</div>
@@ -934,6 +939,23 @@ function refreshCurrentView() {
   const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
   if (activeTab === 'today') loadToday();
   if (activeTab === 'bookings') loadBookings();
+}
+
+// Manual refresh — picks up new bookings submitted from the public site,
+// which the dashboard has no way of knowing about until something re-fetches.
+async function refreshAll(btn) {
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '🔄 Refreshing...';
+  await loadStats();
+  const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+  if (activeTab === 'today') await loadToday();
+  if (activeTab === 'bookings') await loadBookings();
+  if (activeTab === 'services') await loadServicesAdmin();
+  if (activeTab === 'blocked') await loadBlockedSlots();
+  if (activeTab === 'holidays') await loadHolidays();
+  btn.disabled = false;
+  btn.textContent = original;
 }
 
 // ════════════════════════════════════════════════════════════
