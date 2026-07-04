@@ -760,13 +760,13 @@ function waLink(phone, message) {
   return `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`;
 }
 function buildApprovedMessage(b) {
-  return `✅ *Booking Confirmed!*\n\nHi ${b.customer_name}! Your appointment at Classic Ladies Salon has been confirmed.\n\n💅 Service: ${b.service_name}\n📅 Date: ${fmtDate(b.appointment_date)}\n🕐 Time: ${fmtTime(b.start_time)}\n🔖 Ref: ${b.booking_ref}\n\n📍 Anusaya Enclave, Shop No. 22, Jagtap Chowk, Wanawadi, Pune\n\nSee you soon! 🌸`;
+  return `✅ *Booking Confirmed!*\n\nHi ${b.customer_name}! Your appointment at Classic Ladies Salon has been confirmed.\n\n💅 Service: ${b.service_name}\n📅 Date: ${fmtDate(b.appointment_date)}\n🕐 Time: ${fmtTime(b.start_time)}\n🔖 Ref: ${b.booking_ref}\n\n📍 Anusaya Enclave, Shop No. 22, Jagtap Chowk, Wanawadi, Pune\n🗺️ https://maps.app.goo.gl/ta6CFBktAC5Kzzm69\n\nSee you soon! 🌸`;
 }
 function buildRejectedMessage(b) {
   return `Hi ${b.customer_name}, unfortunately we couldn't confirm your appointment (${b.booking_ref}).\n\n${b.rejection_reason ? 'Reason: ' + b.rejection_reason + '\n\n' : ''}Please reply here or call to reschedule. We apologise for the inconvenience! 🙏`;
 }
 function buildCancelledMessage(b) {
-  return `Hi ${b.customer_name}, your appointment (${b.booking_ref}) has been cancelled as discussed. Call us anytime to book again: 📞 +91 98235 96712`;
+  return `Hi ${b.customer_name}, your appointment (${b.booking_ref}) has been cancelled as discussed. Visit our site anytime to book again: https://classicladiessalon.com`;
 }
 
 function renderBookingCard(b, compact) {
