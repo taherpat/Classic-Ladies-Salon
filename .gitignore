@@ -27,3 +27,4 @@ build/
 cookies.txt
 *.Zone.Identifier
 *cookies*.txt
+*.dump
