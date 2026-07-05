@@ -768,6 +768,9 @@ function buildRejectedMessage(b) {
 function buildCancelledMessage(b) {
   return `Hi ${b.customer_name}, your appointment (${b.booking_ref}) has been cancelled as discussed. Visit our site anytime to book again: https://classicladiessalon.com`;
 }
+function buildReviewRequestMessage(b) {
+  return `Hi ${b.customer_name}! Thank you for visiting Classic Ladies Salon today 🌸 If you enjoyed your ${b.service_name}, we'd really appreciate a quick Google review — it helps our small business a lot: https://maps.app.goo.gl/ta6CFBktAC5Kzzm69\n\nThank you! 💐`;
+}
 
 function renderBookingCard(b, compact) {
   const otpBadge = b.otp_verified
@@ -786,6 +789,7 @@ function renderBookingCard(b, compact) {
     actions = `<div class="booking-actions">
          <a class="btn btn-sm btn-whatsapp" target="_blank" href="${waLink(b.customer_phone, buildApprovedMessage(b))}">📲 Confirm on WhatsApp</a>
          <button class="btn btn-sm btn-ghost" onclick="completeBooking('${b.id}')">Mark Completed</button>
+         <button class="btn btn-sm btn-ghost" disabled title="Available after marking this booking completed" style="opacity:0.4;cursor:not-allowed;">⭐ Request Review</button>
          <button class="btn btn-sm btn-ghost" onclick='openRescheduleModal(${JSON.stringify(b).replace(/'/g,"&apos;")})'>🔄 Reschedule</button>
          <button class="btn btn-sm btn-reject" onclick="openCancelModal('${b.id}')">Cancel Booking</button>
          <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
@@ -802,6 +806,7 @@ function renderBookingCard(b, compact) {
        </div>`;
   } else {
     actions = `<div class="booking-actions">
+         <a class="btn btn-sm btn-whatsapp" target="_blank" href="${waLink(b.customer_phone, buildReviewRequestMessage(b))}">⭐ Request Review</a>
          <a class="btn btn-sm btn-ghost" href="tel:+91${b.customer_phone}">📞 Call</a>
        </div>`;
   }
