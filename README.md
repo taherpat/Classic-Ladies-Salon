@@ -82,14 +82,17 @@ platforms are read from `DATABASE_URL`/environment variables the same way Railwa
 was, which is the direct payoff of following twelve-factor config practices from
 the start.
 
-**Built and partially live:** Twilio's WhatsApp Sandbox integration is real and
-running (owner notifications, customer confirmations/rejections, reminders), but
-the Sandbox can only deliver to phone numbers that have explicitly joined it —
-real customers haven't. A production WhatsApp Business API sender (Meta Business
-verification + approved templates) is planned but not yet done. Until then, the
-`wa.me` tap-to-send buttons on the owner dashboard are the dependable path for
-reaching customers; OTP verification exists in the backend but isn't wired into
-the frontend flow. Full reasoning in "Known Limitations & Decisions" below.
+**Notification model — deliberate, not temporary:** after testing both approaches in
+production, `wa.me` tap-to-send links (owner reviews, taps, sends from her own
+WhatsApp) are the **permanent** path for all customer-facing messages — booking
+confirmed, rejected, or cancelled. A production WhatsApp Business API sender (Meta
+Business verification + approved templates) was seriously evaluated and
+deliberately **not pursued**: the owner already calls every customer personally
+to confirm regardless, so full automation would have added real cost and
+maintenance for a workflow that's already solved. Twilio's Sandbox is still used,
+but only for one thing — alerting the owner's own number the moment a new booking
+comes in, which the Sandbox handles fine since it's always the same one
+pre-joined number. Full reasoning in "Known Limitations & Decisions" below.
 
 ---
 
@@ -251,7 +254,7 @@ Customer visits index.html
 Clicks "Book Appointment" → booking.html
          ↓
 Step 1: Choose Service
-Step 2: Pick Date & Time (Thursdays disabled)
+Step 2: Pick Date & Time (Thursdays disabled, min. 2-hour lead time)
 Step 3: Enter Name + Phone + Notes → Submit
 Step 4: Booking Confirmed (CLS-XXX reference)
          ↓
@@ -348,22 +351,33 @@ is lost.
 ## ⚠️ Known Limitations & Decisions (Phase 4 & 5)
 
 **The OTP step is removed from the booking frontend, and full WhatsApp automation
-to customers is on hold — both for the same underlying reason: phone number
-constraints.**
+to customers was evaluated and deliberately dropped — not a gap waiting to be
+closed, a considered decision.**
 
 Twilio's WhatsApp Sandbox only delivers messages to numbers that have explicitly
-joined the sandbox (`join <code>`). Real customers visiting the live site will
-never have done this. The intended fix — WhatsApp Business API approval via
-Meta — requires a phone number **dedicated exclusively** to the API; it cannot
-be the same number actively used on the regular WhatsApp/WhatsApp Business app.
-The owner (Priyanka) has used one number for 20+ years personally and 17+ years
-for business, and is not willing to give up the consumer app on it or introduce
-a second number. This is a firm constraint, not a temporary one, so full
-WhatsApp automation to customers is **not** the near-term plan.
+joined the sandbox (`join <code>`), so it was never viable for reaching real
+customers directly. The alternative — a production WhatsApp Business API sender
+via Meta — was seriously considered, including the practical path (a phone
+number dedicated exclusively to the API, since it can't share a number with the
+owner's personal/business WhatsApp app). It was ultimately **not pursued**, for
+a better reason than the phone-number constraint: **the owner already calls every
+customer personally to confirm bookings, and manually sends confirmations via
+`wa.me` tap-to-send.** Full automation would have meant real ongoing cost and
+Meta Business verification overhead, for a workflow gap that doesn't actually
+exist — she was never blocked without it. Revisit only if that changes (e.g.
+real volume from customers who never call in).
 
-SMS OTP isn't a faster alternative either — sending transactional SMS to Indian
-numbers requires TRAI DLT registration, a separate approval process regardless
-of provider, and typically uses a Sender ID rather than a real phone number.
+SMS OTP was ruled out for the same reasons plus its own: sending transactional
+SMS to Indian numbers requires TRAI DLT registration, a separate approval
+process regardless of provider, and typically uses a Sender ID rather than a
+real phone number.
+
+**Automated reminders were considered and also dropped** — not a technical
+limitation this time, but a real-world one: the owner has never once needed to
+call a customer to remind them of an appointment. Building automation (even the
+lighter "auto-detect, manual send" version) for a problem that doesn't exist
+yet would be solving for a spec, not a need. Easy to revisit later if no-shows
+become an actual pattern.
 
 **Current behavior (v1 launch):**
 - `booking.html` has no OTP step — customers submit name, phone, and notes,
@@ -390,11 +404,30 @@ of provider, and typically uses a Sender ID rather than a real phone number.
   buttons both use plain `wa.me` links — these are unrelated to Twilio
   entirely and always work for any number, no approval needed
 
+⚠️ **Two copies of each customer-facing message exist, and only one is the
+live path.** `backend/src/services/twilioService.js` has the automated
+Twilio-API version; `frontend/cls-owner-view.html`'s `buildApprovedMessage()`
+/ `buildRejectedMessage()` / `buildCancelledMessage()` are the actual ones the
+"📲 Confirm/Notify on WhatsApp" buttons use. **Editing wording, links, or
+formatting? Both need updating, and the frontend one is the one that actually
+reaches customers today.** This bit us once already — the Google Maps link
+was added to the backend copy first, deployed, and appeared to have "no
+effect" until the frontend copy was found and fixed too.
+
 **If full automation becomes worth pursuing later:** a WhatsApp Business API
 sender number doesn't have to be anything the owner personally uses — it can
 be a fully invisible backend-only number (even a cheap throwaway SIM used once
 for OTP verification) that customers only ever see as a branded display name.
 Revisit only if manual tap-to-send becomes too much friction at higher volume.
+
+**Sandbox session upkeep:** Twilio's WhatsApp Sandbox requires the owner's
+number to resend `join <code>` roughly every 2-3 days, or new-booking alerts
+silently stop arriving. This can't be automated away — the join message has
+to come from the owner's own WhatsApp client, not a script — but it can be
+made effortless: a one-tap pre-filled link,
+`https://wa.me/14155238886?text=join%20certainly-loud`, opens WhatsApp with
+the join message already typed in. Put that link in a recurring calendar
+event (every 2 days, with a notification) rather than trying to remember it.
 
 ---
 
@@ -454,6 +487,35 @@ Revisit only if manual tap-to-send becomes too much friction at higher volume.
   was found, but the file and its full git history were scrubbed with
   `git filter-repo`, and `.gitignore` was fixed (`*cookies*.txt`) to stop it
   recurring.
+- **A customer could book a slot as little as 1 minute before it started,**
+  leaving the owner no realistic time to notice the alert, call to confirm,
+  and reach the customer before the appointment time arrived — a real problem
+  given every booking is confirmed by phone, not automatically. Added a
+  `MIN_LEAD_MINUTES = 120` (2-hour) minimum, enforced both in the slot
+  listing (`slotService.js`) and as a second guard inside booking creation
+  itself (`publicController.js`), matching the same double-guard pattern
+  already used for past-date checks.
+  - **Self-inflicted bug caught before it reached customers:** the first
+    version of this fix declared `MIN_LEAD_MINUTES` *inside* the
+    `getAvailableSlots` function but tried to export it from module scope —
+    a `ReferenceError` that crashed the entire server on boot. Render
+    correctly refused to cut over to the broken deploy and kept the previous
+    working version live, so the site was never actually down, but it's why
+    `node --check` on any edited file is now a standard step before every
+    push, not just for larger changes.
+- **The "All Bookings" list sorted by furthest-future date first**
+  (`ORDER BY appointment_date DESC`), which had nothing to do with when a
+  booking was created — a booking made today for next week would appear
+  above one made three weeks ago for tomorrow, which read as random/broken
+  ordering. Fixed to show upcoming appointments soonest-first, and only
+  after those, past appointments most-recent-first — not a plain `ASC`/`DESC`
+  flip, since either alone breaks down differently as booking history grows.
+- **Dashboards required a full page reload to see brand-new bookings**
+  submitted from the public site — owner-initiated actions (approve/reject/
+  complete) already auto-refreshed, but there was no way to check for
+  *incoming* bookings without reloading. Added a manual "🔄 Refresh" button
+  to both `cls-owner-view.html` and `cls-maint-j23f.html`, wired to re-fetch
+  stats and whatever tab is currently active.
 
 ---
 
