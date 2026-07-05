@@ -64,6 +64,9 @@ Classic-Ladies-Salon/
 
 ## ⚙️ Tech Stack
 
+![Architecture diagram](docs/architecture-diagram.svg)
+
+
 | Layer       | Technology                          |
 |-------------|-------------------------------------|
 | Frontend    | HTML, CSS, Vanilla JS               |
@@ -248,6 +251,9 @@ Tools" below for exactly what it can (and deliberately can't) do.
 
 ## 📋 Booking Flow
 
+![Booking lifecycle diagram](docs/booking-lifecycle-diagram.svg)
+
+
 ```
 Customer visits index.html
          ↓
@@ -349,6 +355,9 @@ is lost.
 ---
 
 ## ⚠️ Known Limitations & Decisions (Phase 4 & 5)
+
+![Notification flow diagram](docs/notification-flow-diagram.svg)
+
 
 **The OTP step is removed from the booking frontend, and full WhatsApp automation
 to customers was evaluated and deliberately dropped — not a gap waiting to be

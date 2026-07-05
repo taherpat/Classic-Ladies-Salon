@@ -1,0 +1,72 @@
+<svg viewBox="0 0 950 560" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+
+  <rect width="950" height="560" fill="#ffffff"/>
+  <text x="475" y="32" text-anchor="middle" font-size="22" font-weight="700" fill="#222">Booking Lifecycle &amp; Slot-Blocking Rules</text>
+
+  <!-- Grouping backgrounds -->
+  <rect x="30" y="70" width="600" height="330" rx="14" fill="#FDECEC" opacity="0.5"/>
+  <text x="340" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#C0392B">🔒 Slot BLOCKED — occupies this date + time</text>
+
+  <rect x="660" y="70" width="260" height="200" rx="14" fill="#EAF6EC" opacity="0.6"/>
+  <text x="790" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#2E7D32">🔓 Slot FREE — bookable by others</text>
+
+  <!-- Start -->
+  <circle cx="120" cy="200" r="8" fill="#333"/>
+  <text x="120" y="230" text-anchor="middle" font-size="11" fill="#555">customer submits</text>
+
+  <path d="M128,200 L188,200" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Pending -->
+  <ellipse cx="270" cy="200" rx="80" ry="45" fill="#FFF6DA" stroke="#E0A800" stroke-width="2"/>
+  <text x="270" y="196" text-anchor="middle" font-size="15" font-weight="700">pending</text>
+  <text x="270" y="215" text-anchor="middle" font-size="10" fill="#777">awaiting owner review</text>
+
+  <!-- Approved -->
+  <ellipse cx="470" cy="150" rx="80" ry="45" fill="#E3F5E1" stroke="#4CAF50" stroke-width="2"/>
+  <text x="470" y="146" text-anchor="middle" font-size="15" font-weight="700">approved</text>
+  <text x="470" y="165" text-anchor="middle" font-size="10" fill="#777">confirmed by owner</text>
+
+  <!-- Completed -->
+  <ellipse cx="470" cy="320" rx="80" ry="45" fill="#DCEEFB" stroke="#4A90D9" stroke-width="2"/>
+  <text x="470" y="316" text-anchor="middle" font-size="15" font-weight="700">completed</text>
+  <text x="470" y="335" text-anchor="middle" font-size="10" fill="#777">service was performed</text>
+
+  <!-- Rejected -->
+  <ellipse cx="790" cy="150" rx="80" ry="42" fill="#FDEBEC" stroke="#D9534F" stroke-width="2"/>
+  <text x="790" y="146" text-anchor="middle" font-size="15" font-weight="700">rejected</text>
+  <text x="790" y="165" text-anchor="middle" font-size="10" fill="#777">owner declined</text>
+
+  <!-- Cancelled -->
+  <ellipse cx="790" cy="240" rx="80" ry="42" fill="#FDEBEC" stroke="#D9534F" stroke-width="2"/>
+  <text x="790" y="236" text-anchor="middle" font-size="15" font-weight="700">cancelled</text>
+  <text x="790" y="255" text-anchor="middle" font-size="10" fill="#777">owner or customer cancelled</text>
+
+  <!-- Transitions -->
+  <path d="M340,180 Q400,150 390,150" stroke="#4CAF50" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="345" y="145" font-size="11" fill="#4CAF50">approve</text>
+
+  <path d="M330,225 Q550,260 470,275" stroke="#4A90D9" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="440" y="255" font-size="11" fill="#4A90D9">mark completed</text>
+
+  <path d="M338,220 Q650,320 710,155" stroke="#D9534F" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="480" y="235" font-size="11" fill="#D9534F">reject</text>
+
+  <path d="M548,165 Q650,200 710,225" stroke="#D9534F" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="600" y="200" font-size="11" fill="#D9534F">cancel</text>
+
+  <!-- Reschedule self-loop on approved -->
+  <path d="M430,115 Q470,60 510,115" stroke="#4CAF50" stroke-width="2" fill="none" marker-end="url(#arrow)" stroke-dasharray="5,3"/>
+  <text x="470" y="75" text-anchor="middle" font-size="11" fill="#4CAF50">reschedule (date/time changes, stays approved)</text>
+
+  <!-- Footer note -->
+  <rect x="30" y="440" width="890" height="90" rx="8" fill="#F5F5F5" stroke="#ccc" stroke-width="1"/>
+  <text x="50" y="465" font-size="12" font-weight="700" fill="#333">Why this matters:</text>
+  <text x="50" y="486" font-size="11" fill="#555">A "completed" booking still occupied its slot — the appointment genuinely happened. All slot-conflict checks</text>
+  <text x="50" y="503" font-size="11" fill="#555">(slotService.js, publicController.js, adminController.js) treat pending/approved/completed as blocking, and only</text>
+  <text x="50" y="520" font-size="11" fill="#555">rejected/cancelled as freeing a slot. This was a real bug, found via manual testing, and is now fixed.</text>
+</svg>
