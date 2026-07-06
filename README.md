@@ -41,6 +41,9 @@ Classic-Ladies-Salon/
 │   │   ├── services/
 │   │   │   ├── slotService.js     # Availability engine, IST time logic
 │   │   │   └── twilioService.js   # WhatsApp send helpers (Sandbox-limited — see Known Limitations)
+│   │   ├── utils/
+│   │   │   ├── asyncHandler.js    # Eliminates repeated try/catch boilerplate in controllers
+│   │   │   └── auditLog.js
 │   │   └── app.js             # Express app + middleware
 │   ├── database/
 │   │   ├── schema.sql              # Phase 1/2 tables + indexes + trigger
@@ -326,6 +329,7 @@ real customer numbers yet (see Known Limitations below).
 | 5     | Admin dashboard HTML page                  | ✅ Complete   |
 | 6     | Deploy: S3 + CloudFront + Railway          | ✅ Complete — later migrated (see Phase 7) |
 | 7     | Migrate off Railway (trial expired): backend → Render, database → Neon; security audit (stored XSS fix, leaked credential file scrubbed from git history); UptimeRobot monitoring added | ✅ Complete — live at https://classicladiessalon.com |
+| 8     | Real-world bug hunt (double-booking, reschedule bypassing the slot system, message drift across duplicate templates); unit test suite (23 tests, `slotService.js`); DRY cleanup (`asyncHandler`, dead reminder code removed); Google Maps links unified | ✅ Complete |
 
 ---
 
@@ -601,19 +605,61 @@ event (every 2 days, with a notification) rather than trying to remember it.
   Removed the section, its nav links (desktop, mobile, footer), and its
   now-dead CSS. Revisiting with real photos is a future goal, not active
   work — see "Future Goals" below.
+- **`logout` had zero error handling in both `adminController.js` and
+  `systemController.js`** — `async` functions that called `logAction()`
+  with no try/catch at all, unlike every other handler. If that call ever
+  threw, the request would just hang with no response. Found while doing
+  the DRY pass below; fixed by wrapping both in `asyncHandler` like
+  everything else, rather than leaving them as a quiet exception.
+- **DRY cleanup: 35 repeated `try { ... } catch (err) { next(err); }` blocks
+  across all three controllers reduced to one reusable `asyncHandler`
+  wrapper** (`utils/asyncHandler.js`). Two functions were deliberately left
+  as exceptions — `getAvailableSlotsHandler` and `createBookingHandler` in
+  `publicController.js` — since their catch blocks do real work (mapping
+  specific errors to 404/409 with a user-facing message), not just
+  boilerplate forwarding; wrapping them blindly would have silently
+  swallowed that logic and shown customers a generic error instead of
+  "this slot was just taken, try another time." Verified with a full
+  require-time app load (catches the same class of crash that broke the
+  `MIN_LEAD_MINUTES` deploy earlier) plus the existing test suite, both
+  clean.
+- **Removed the reminder feature's dead code** (`src/jobs/reminderJob.js`,
+  `sendAppointmentReminder` in `twilioService.js`, the `node-cron`
+  dependency) after the reminder feature itself was deliberately dropped —
+  see "Notification model" in Tech Stack. The dead reminder message also
+  had its own hardcoded personal phone number, same pattern as two earlier
+  fixes above — gone along with the rest of the function.
 
 ---
 
-## 🔭 Future Goals (parked, not active work)
+## 🎯 Active / Up Next
 
-- **Real photo gallery** — the removed "Before & After" section can come
-  back once actual salon/work photos exist. No technical blocker, just
-  needs real content.
-- **WhatsApp message spacing/formatting** — largely addressed in this pass
-  (all four customer-facing templates now share consistent title-line +
-  blank-line structure), but revisit if future edits drift again.
 - **Mobile UI polish** — general pass on phone layout/alignment across the
-  dashboards and booking flow, deprioritized by choice, no fixed timeline.
+  dashboards and booking flow. Promoted from "future goal" to active —
+  worth doing sooner rather than parking indefinitely.
+
+## 🔭 Future Goals (parked, deliberately not active work)
+
+- **Cloudflare Pages + full DNS migration** — replacing S3/CloudFront/ACM
+  entirely. Explicitly **not** happening now: the current AWS setup is
+  already free (or near enough not to matter) and covers everything the
+  site actually needs. Migrating infrastructure that isn't broken and isn't
+  costing anything isn't worth the effort or risk right now — revisit only
+  if a real reason shows up (e.g. AWS costs actually start mattering, or a
+  concrete feature needs something Cloudflare offers that AWS doesn't).
+- **Real photo gallery** — not just "waiting for photos to exist." Priyanka
+  already has some customer photos, but two real blockers before any of
+  them can go on the site: (1) **no consent was obtained** from those
+  customers to post their photos publicly — a real privacy issue, not a
+  technicality, and not something to work around; (2) the existing photos
+  aren't shot with the lighting/camera quality this line of work actually
+  needs — in a beauty/salon context, customers judge visible detail and
+  quality closely, so mediocre photos could hurt more than help. Needs
+  proper consent process *and* a decent camera/lighting setup, not just
+  "some photos," before this is worth building.
+- **WhatsApp message spacing/formatting** — largely addressed already (all
+  four customer-facing templates share consistent title-line + blank-line
+  structure), but revisit if future edits drift again.
 
 ---
 
