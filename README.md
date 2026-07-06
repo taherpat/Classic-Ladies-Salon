@@ -57,6 +57,11 @@ Classic-Ladies-Salon/
 │   ├── .env.production        # Real database credentials — gitignored
 │   └── .env.test               # Test database credentials — gitignored
 │
+├── docs/
+│   ├── architecture-diagram.svg
+│   ├── notification-flow-diagram.svg
+│   └── booking-lifecycle-diagram.svg
+│
 └── README.md
 ```
 
@@ -236,6 +241,7 @@ Tools" below for exactly what it can (and deliberately can't) do.
 | PATCH  | `/api/admin/bookings/:id/complete`| Mark booking completed         |
 | PATCH  | `/api/admin/bookings/:id/cancel`  | Owner cancels (e.g. customer called in) |
 | PATCH  | `/api/admin/bookings/:id/reschedule` | Owner moves date/time (re-validates availability) |
+| GET    | `/api/admin/bookings/:id/reschedule-slots?date=` | Real available slots for rescheduling — reuses the customer-booking availability engine, excludes this booking's own slot, skips the 2-hour lead time |
 | GET    | `/api/admin/services`             | List all services (incl. hidden) |
 | POST   | `/api/admin/services`             | Add a new service               |
 | PATCH  | `/api/admin/services/:id`         | Edit a service                  |
@@ -328,11 +334,24 @@ hidden, never deleted, so historical records are never orphaned.
 
 **Owner-initiated cancel/reschedule** — for when a customer calls or messages
 the salon directly instead of using the website. From any pending or approved
-booking, the owner can reschedule (pick a new date/time, fully re-validated
-against Thursday/holiday closures, past times, conflicts, and blocked slots —
-excluding the booking's own row) or cancel (with an optional reason). Both
-actions get a "📲 Notify on WhatsApp" tap-to-send button, same pattern as
-approve/reject.
+booking, the owner can reschedule or cancel (with an optional reason).
+Reschedule uses a real dropdown of valid slots — not a free-form time field —
+reusing the exact same availability engine (`slotService.js`) as customer
+booking: same 30-minute grid, same operating hours, same conflict checking,
+with the booking's own current slot excluded so it doesn't block itself. The
+2-hour minimum lead time is deliberately **not** applied here, since the
+owner is doing this herself, usually already on the phone with the customer.
+Approve/reject/cancel/reschedule all get a "📲 Notify on WhatsApp" (or
+"📲 Notify Reschedule") tap-to-send button — reschedule's message is a
+distinct template that explicitly says "rescheduled" and shows the new
+date/time, never reusing the confirmation wording.
+
+**Request Review** — after marking a booking "Completed," a "⭐ Request
+Review" button becomes active (visible but greyed out before then, so it's
+clear the option exists). Deliberately owner-gated rather than automatic —
+her call each time whether to ask, not a blanket message to every customer
+regardless of how the visit went. Same tap-to-send pattern, message includes
+the Google Maps review link.
 
 **`cls-maint-j23f.html`** — a separate, hidden maintainer dashboard (dark slate/gold
 theme, deliberately distinct from `cls-owner-view.html`'s teal so the two are never
@@ -525,6 +544,49 @@ event (every 2 days, with a notification) rather than trying to remember it.
   *incoming* bookings without reloading. Added a manual "🔄 Refresh" button
   to both `cls-owner-view.html` and `cls-maint-j23f.html`, wired to re-fetch
   stats and whatever tab is currently active.
+- **Reschedule completely bypassed the slot system.** The "New Time" field
+  was a raw `<input type="time">` accepting *any* minute value, and the
+  backend only checked for conflicts/closures — not operating hours or
+  30-minute grid alignment. A booking could be rescheduled to 12:47 AM or
+  any arbitrary time. Fixed properly rather than just patched: extended
+  `getAvailableSlots()` with optional `excludeBookingId`/`skipLeadTime`
+  parameters (fully backward-compatible with the existing customer-booking
+  call), added a new `GET /api/admin/bookings/:id/reschedule-slots`
+  endpoint that reuses this same engine, and replaced the frontend's free
+  time input with a dropdown populated from real availability. Also added
+  operating-hours and grid-alignment checks directly in the reschedule
+  handler as a second guard, in case the endpoint is ever called directly.
+- **Two different Google Maps links were in use across the site** — a
+  generic "classic ladies salon pune" search link (risked resolving to the
+  wrong business entirely) on the homepage's "Get Directions" button/map
+  card, versus the correct direct business listing link used everywhere
+  else. Both spots on `index.html` now point to the correct listing.
+- **Message template drift, again — this time a hardcoded phone number.**
+  The backend's rejection message (`twilioService.js`) still had the
+  owner's personal number hardcoded, and its cancellation message included
+  extra service/date/time detail the frontend version doesn't — the same
+  "two copies, only one is live" problem from the Maps-link incident,
+  just in a file that hadn't been touched yet. Aligned both files' wording
+  and spacing, and removed the hardcoded number entirely (replaced with a
+  link back to the site, matching the frontend).
+- **Empty "Before & After" gallery placeholder removed.** It was always
+  just four blank boxes and a "Coming Soon" label, never real content.
+  Removed the section, its nav links (desktop, mobile, footer), and its
+  now-dead CSS. Revisiting with real photos is a future goal, not active
+  work — see "Future Goals" below.
+
+---
+
+## 🔭 Future Goals (parked, not active work)
+
+- **Real photo gallery** — the removed "Before & After" section can come
+  back once actual salon/work photos exist. No technical blocker, just
+  needs real content.
+- **WhatsApp message spacing/formatting** — largely addressed in this pass
+  (all four customer-facing templates now share consistent title-line +
+  blank-line structure), but revisit if future edits drift again.
+- **Mobile UI polish** — general pass on phone layout/alignment across the
+  dashboards and booking flow, deprioritized by choice, no fixed timeline.
 
 ---
 
