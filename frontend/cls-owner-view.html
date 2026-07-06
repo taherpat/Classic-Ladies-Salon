@@ -432,8 +432,11 @@ input,select,textarea{font-family:inherit;}
     <h3>Reschedule Booking</h3>
     <p style="font-size:12.5px;color:var(--text-light);margin-bottom:14px;">Use this when a customer calls to move their appointment to a different date or time.</p>
     <div class="error-box" id="rescheduleError"></div>
-    <div class="field"><label>New Date</label><input type="date" id="rescheduleDate"></div>
-    <div class="field"><label>New Time</label><input type="time" id="rescheduleTime"></div>
+    <div class="field"><label>New Date</label><input type="date" id="rescheduleDate" onchange="loadRescheduleSlots()"></div>
+    <div class="field">
+      <label>New Time</label>
+      <select id="rescheduleTime"><option value="">Pick a date first…</option></select>
+    </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeRescheduleModal()">Cancel</button>
       <button class="btn btn-primary" onclick="confirmReschedule()">Reschedule</button>
@@ -772,7 +775,7 @@ function buildReviewRequestMessage(b) {
   return `🌸 *Thank You for Visiting!*\n\nHi ${b.customer_name}! We hope you loved your ${b.service_name} today.\n\nIf you have a moment, we'd really appreciate a quick Google review — it helps our small business a lot:\nhttps://maps.app.goo.gl/ta6CFBktAC5Kzzm69\n\nThank you! 💐`;
 }
 function buildRescheduledMessage(b) {
-  return `🔄 *Booking Rescheduled*\n\nHi ${b.customer_name}! Your appointment (${b.booking_ref}) has been rescheduled to:\n\n💅 Service: ${b.service_name}\n📅 New Date: ${fmtDate(b.appointment_date)}\n🕐 New Time: ${fmtTime(b.start_time)}\n\nSee you then! 🌸`;
+  return `🔄 *Booking Rescheduled*\n\nHi ${b.customer_name}! Your appointment (${b.booking_ref}) has been rescheduled to:\n\n💅 Service: ${b.service_name}\n📅 New Date: ${fmtDate(b.appointment_date)}\n🕐 New Time: ${fmtTime(b.start_time)}\n\n📍 Anusaya Enclave, Shop No. 22, Jagtap Chowk, Wanawadi, Pune\n🗺️ https://maps.app.goo.gl/ta6CFBktAC5Kzzm69\n\nSee you then! 🌸`;
 }
 
 function renderBookingCard(b, compact) {
@@ -904,18 +907,45 @@ async function confirmCancel() {
 
 // ── RESCHEDULE (owner-initiated, e.g. customer called to change time) ──
 let reschedulingId = null;
+let reschedulingCurrentTime = null;
 function openRescheduleModal(booking) {
   reschedulingId = booking.id;
-  // Pre-fill with the booking's current date/time as a starting point
+  reschedulingCurrentTime = booking.start_time.substring(0, 5);
+  // Pre-fill with the booking's current date as a starting point
   const dateStr = booking.appointment_date.toString().split('T')[0];
   document.getElementById('rescheduleDate').value = dateStr;
-  document.getElementById('rescheduleTime').value = booking.start_time.substring(0, 5);
   document.getElementById('rescheduleError').classList.remove('show');
   document.getElementById('rescheduleModal').classList.add('show');
+  loadRescheduleSlots();
+}
+async function loadRescheduleSlots() {
+  const sel = document.getElementById('rescheduleTime');
+  const date = document.getElementById('rescheduleDate').value;
+  if (!date || !reschedulingId) return;
+  sel.innerHTML = '<option value="">Loading…</option>';
+  try {
+    const res = await fetch(`${API}/admin/bookings/${reschedulingId}/reschedule-slots?date=${date}`, fetchOpts('GET'));
+    const data = await res.json();
+    if (!data.success || !data.open) {
+      sel.innerHTML = `<option value="">${data.reason || 'No slots available this date'}</option>`;
+      return;
+    }
+    const available = data.slots.filter(s => s.available);
+    if (available.length === 0) {
+      sel.innerHTML = '<option value="">No available slots this date</option>';
+      return;
+    }
+    sel.innerHTML = available.map(s =>
+      `<option value="${s.time}" ${s.time === reschedulingCurrentTime ? 'selected' : ''}>${s.display}</option>`
+    ).join('');
+  } catch (e) {
+    sel.innerHTML = '<option value="">Could not load slots</option>';
+  }
 }
 function closeRescheduleModal() {
   document.getElementById('rescheduleModal').classList.remove('show');
   reschedulingId = null;
+  reschedulingCurrentTime = null;
 }
 async function confirmReschedule() {
   const date = document.getElementById('rescheduleDate').value;

@@ -152,11 +152,13 @@ const notifyCustomerCancelled = async (booking) => {
 // 5c. Owner rescheduled a booking (e.g. customer called in to change the time)
 const notifyCustomerRescheduled = async (booking) => {
   const body =
-    `🔄 *Booking Rescheduled — ${booking.booking_ref}*\n\n` +
-    `Hi ${booking.customer_name}! Your appointment has been moved to:\n\n` +
-    `💅 *Service:* ${booking.service_name}\n` +
-    `📅 *New Date:* ${fmtDate(booking.appointment_date)}\n` +
-    `🕐 *New Time:* ${fmtTime(booking.start_time)}\n\n` +
+    `🔄 *Booking Rescheduled*\n\n` +
+    `Hi ${booking.customer_name}! Your appointment (${booking.booking_ref}) has been rescheduled to:\n\n` +
+    `💅 Service: ${booking.service_name}\n` +
+    `📅 New Date: ${fmtDate(booking.appointment_date)}\n` +
+    `🕐 New Time: ${fmtTime(booking.start_time)}\n\n` +
+    `📍 Anusaya Enclave, Shop No. 22, Jagtap Chowk, Wanawadi, Pune\n` +
+    `🗺️ https://maps.app.goo.gl/ta6CFBktAC5Kzzm69\n\n` +
     `See you then! 🌸`;
   return send(booking.customer_phone, body);
 };

@@ -78,7 +78,8 @@ const getISTMinutesNow = () => {
 
 // ── MAIN EXPORT ───────────────────────────────────────────────
 
-const getAvailableSlots = async (date, serviceId) => {
+const getAvailableSlots = async (date, serviceId, options = {}) => {
+  const { excludeBookingId = null, skipLeadTime = false } = options;
 
   // 1. Thursday check
   if (isThursday(date)) {
@@ -113,11 +114,13 @@ const getAvailableSlots = async (date, serviceId) => {
     allSlots.push(minutesToTime(t));
   }
 
-  // 6. Fetch taken ranges for this date
+  // 6. Fetch taken ranges for this date — exclude the booking being rescheduled
+  //    itself, otherwise its own current slot would incorrectly show as taken
   const bookings = await query(
     `SELECT start_time::text, end_time::text FROM bookings
-     WHERE appointment_date = $1 AND status IN ('pending','approved','completed')`,
-    [date]
+     WHERE appointment_date = $1 AND status IN ('pending','approved','completed')
+       ${excludeBookingId ? 'AND id != $2' : ''}`,
+    excludeBookingId ? [date, excludeBookingId] : [date]
   );
   const blocked = await query(
     `SELECT start_time::text, end_time::text FROM blocked_slots WHERE date = $1`,
@@ -143,7 +146,8 @@ const getAvailableSlots = async (date, serviceId) => {
   const slots = allSlots.map(t => {
     const slotStart = timeToMinutes(t);
     const slotEnd   = slotStart + svc.duration_minutes + BUFFER;
-    const isPast    = isToday && slotStart <= nowMinutes + MIN_LEAD_MINUTES;
+    const leadBuffer = skipLeadTime ? 0 : MIN_LEAD_MINUTES;
+    const isPast    = isToday && slotStart <= nowMinutes + leadBuffer;
     const available = !isPast && !taken.some(r => overlaps(slotStart, slotEnd, r.s, r.e));
     return { time: t, display: formatDisplay(t), available };
   });
@@ -155,4 +159,7 @@ const getAvailableSlots = async (date, serviceId) => {
   };
 };
 
-module.exports = { getAvailableSlots, parseTimeInput, minutesToTime, timeToMinutes, isThursday, BUFFER, MIN_LEAD_MINUTES };
+module.exports = {
+  getAvailableSlots, parseTimeInput, minutesToTime, timeToMinutes, isThursday,
+  BUFFER, MIN_LEAD_MINUTES, OPEN_MINUTES, CLOSE_MINUTES, INTERVAL,
+};

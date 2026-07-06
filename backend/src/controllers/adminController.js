@@ -6,7 +6,7 @@ const bcrypt = require('bcryptjs');
 const { query } = require('../config/db');
 const { validate } = require('../middleware/validate');
 const { rejectBookingSchema, blockSlotSchema, addHolidaySchema, changePasswordSchema, createServiceSchema, updateServiceSchema, cancelBookingSchema, rescheduleBookingSchema } = require('../schemas/index');
-const { parseTimeInput, timeToMinutes, isThursday, BUFFER } = require('../services/slotService');
+const { parseTimeInput, timeToMinutes, isThursday, BUFFER, getAvailableSlots, OPEN_MINUTES, CLOSE_MINUTES, INTERVAL } = require('../services/slotService');
 const { logAction } = require('../utils/auditLog');
 const { notifyCustomerApproved, notifyCustomerRejected, notifyCustomerCancelled, notifyCustomerRescheduled } = require('../services/twilioService');
 const { JWT_SECRET, JWT_EXPIRES_IN, OWNER_USERNAME, OWNER_PASSWORD_HASH } = require('../config/env');
@@ -295,6 +295,14 @@ const rescheduleBookingHandler = async (req, res, next) => {
     const { id } = req.params;
     const { date, start_time } = req.validatedBody;
     const startTime24 = parseTimeInput(start_time);
+    const startMinutesCheck = timeToMinutes(startTime24);
+
+    if (startMinutesCheck < OPEN_MINUTES || startMinutesCheck > CLOSE_MINUTES) {
+      return res.status(400).json({ success: false, error: 'That time is outside salon operating hours (11:00 AM – 8:30 PM).' });
+    }
+    if (startMinutesCheck % INTERVAL !== 0) {
+      return res.status(400).json({ success: false, error: 'Appointments must start on a 30-minute mark (e.g. 11:00, 11:30).' });
+    }
 
     const existing = await query(
       `SELECT b.id, b.booking_ref, b.customer_name, b.customer_phone, b.status,
@@ -369,6 +377,33 @@ const rescheduleBookingHandler = async (req, res, next) => {
     await notifyCustomerRescheduled(fullBooking); // best-effort, see cancel handler note above
 
     res.json({ success: true, message: `Booking ${updated.rows[0].booking_ref} rescheduled.`, booking: fullBooking });
+  } catch (err) { next(err); }
+};
+
+// Returns real, valid slots for rescheduling a specific booking — reuses the
+// same availability engine as customer booking (operating hours, 30-min grid,
+// conflicts, Thursday/holiday closures), excludes the booking's own current
+// slot from conflict checks, and skips the 2-hour minimum lead time since the
+// owner is doing this deliberately, usually already on the phone with the customer.
+const getRescheduleSlotsHandler = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { date } = req.query;
+    if (!date) {
+      return res.status(400).json({ success: false, error: 'date query parameter is required.' });
+    }
+    const existing = await query('SELECT service_id, status FROM bookings WHERE id = $1', [id]);
+    if (existing.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Booking not found.' });
+    }
+    if (!['pending', 'approved'].includes(existing.rows[0].status)) {
+      return res.status(400).json({ success: false, error: `Cannot reschedule — booking is already '${existing.rows[0].status}'.` });
+    }
+    const result = await getAvailableSlots(date, existing.rows[0].service_id, {
+      excludeBookingId: id,
+      skipLeadTime: true,
+    });
+    res.json({ success: true, ...result });
   } catch (err) { next(err); }
 };
 
@@ -574,6 +609,7 @@ module.exports = {
   completeBooking,
   cancelBooking: [validate(cancelBookingSchema), cancelBookingHandler],
   rescheduleBooking: [validate(rescheduleBookingSchema), rescheduleBookingHandler],
+  getRescheduleSlots: getRescheduleSlotsHandler,
   getBlockedSlots,
   blockSlot: [validate(blockSlotSchema), blockSlotHandler],
   unblockSlot,

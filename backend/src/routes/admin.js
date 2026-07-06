@@ -26,6 +26,7 @@ router.patch('/bookings/:id/reject',       adminController.rejectBooking);
 router.patch('/bookings/:id/complete',     adminController.completeBooking);
 router.patch('/bookings/:id/cancel',       adminController.cancelBooking);
 router.patch('/bookings/:id/reschedule',   adminController.rescheduleBooking);
+router.get('/bookings/:id/reschedule-slots', adminController.getRescheduleSlots);
 
 // Slot blocking
 router.get('/blocked-slots',        adminController.getBlockedSlots);
