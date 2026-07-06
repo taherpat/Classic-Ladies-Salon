@@ -374,32 +374,8 @@
     .services-cta-wrap { text-align: center; }
 
     /* ═══════════════════════════
-       GALLERY
-    ═══════════════════════════ */
-    .gallery-section { padding: 88px 48px; background: var(--cream); }
-    .gallery-header { text-align: center; max-width: 580px; margin: 0 auto 48px; }
-    .gallery-header .section-tag { justify-content: center; }
-    .gallery-header .section-tag::before { display: none; }
-    .gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      grid-template-rows: 200px 200px;
-      gap: 12px; max-width: 1100px; margin: 0 auto;
-    }
-    .g-item {
-      border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      color: rgba(255,255,255,0.3); font-size: 11px;
-      letter-spacing: 2px; text-transform: uppercase;
-      overflow: hidden; transition: transform 0.3s;
-    }
-    .g-item:hover { transform: scale(1.02); }
-    .g-item:nth-child(1) { grid-column: span 2; grid-row: span 2; background: linear-gradient(135deg,#14434F,#2D7D8C); font-size: 14px; }
-    .g-item:nth-child(2) { background: linear-gradient(135deg,#1E5F6C,#5BA8B5); }
-    .g-item:nth-child(3) { background: linear-gradient(135deg,#2D7D8C,#4A9BAA); }
-    .g-item:nth-child(4) { background: linear-gradient(135deg,#164855,#2D7D8C); }
-    .g-item:nth-child(5) { background: linear-gradient(135deg,#1E5F6C,#3D8F9E); }
-    .gallery-note { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-light); font-style: italic; }
+    /* Gallery section intentionally removed — was an empty placeholder with
+       no real photos. Revisit once real salon/work photos are available. */
 
     /* ═══════════════════════════
        LOCATION
@@ -542,10 +518,6 @@
       .services-grid { grid-template-columns: 1fr 1fr; gap: 14px; }
 
       /* Gallery */
-      .gallery-section { padding: 60px 20px; }
-      .gallery-grid { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
-      .g-item:nth-child(1) { grid-column: span 2; height: 200px; }
-      .g-item { height: 130px; }
 
       /* Location */
       .location-section { padding: 60px 20px; }
@@ -580,9 +552,8 @@
   <ul class="nav-links">
     <li><a href="#about">About</a></li>
     <li><a href="#services">Services</a></li>
-    <li><a href="#gallery">Gallery</a></li>
     <li><a href="#location">Location</a></li>
-    <li><a href="status.html">Check Booking</a></li>
+    <li><a href="status.html">Check Booking Status</a></li>
   </ul>
   <div class="nav-cta">
     <a href="https://wa.me/919823596712" target="_blank" class="btn-whatsapp">
@@ -597,9 +568,8 @@
   <ul class="mobile-menu" id="mobileMenu">
     <li><a href="#about" onclick="closeMobileMenu()">About</a></li>
     <li><a href="#services" onclick="closeMobileMenu()">Services</a></li>
-    <li><a href="#gallery" onclick="closeMobileMenu()">Gallery</a></li>
     <li><a href="#location" onclick="closeMobileMenu()">Location</a></li>
-    <li><a href="status.html">Check Booking</a></li>
+    <li><a href="status.html">Check Booking Status</a></li>
   </ul>
 </nav>
 
@@ -697,23 +667,6 @@
   </div>
 </section>
 
-<!-- GALLERY -->
-<section id="gallery" class="gallery-section">
-  <div class="gallery-header reveal">
-    <div class="section-tag">Our Work</div>
-    <h2 class="section-heading" style="color:var(--teal-dark);text-align:center">Before &amp; <em>After</em></h2>
-    <p style="font-size:15px;color:var(--text-light);line-height:1.8;text-align:center;margin-top:8px">Real transformations by our expert stylists. Gallery coming soon.</p>
-  </div>
-  <div class="gallery-grid">
-    <div class="g-item">📸 Photo Gallery Coming Soon</div>
-    <div class="g-item"></div>
-    <div class="g-item"></div>
-    <div class="g-item"></div>
-    <div class="g-item"></div>
-  </div>
-  <p class="gallery-note">Follow us on Instagram for the latest looks ✨</p>
-</section>
-
 <!-- LOCATION -->
 <section id="location" class="location-section">
   <div class="location-inner">
@@ -771,10 +724,9 @@
         <ul>
           <li><a href="#about">About Us</a></li>
           <li><a href="#services">Services</a></li>
-          <li><a href="#gallery">Gallery</a></li>
           <li><a href="#location">Location</a></li>
           <li><a href="booking.html">Book Appointment</a></li>
-          <li><a href="status.html">Check Booking</a></li>
+          <li><a href="status.html">Check Booking Status</a></li>
         </ul>
       </div>
       <div class="f-col">
