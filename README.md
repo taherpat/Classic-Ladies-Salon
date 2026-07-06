@@ -49,6 +49,9 @@ Classic-Ladies-Salon/
 │   ├── scripts/
 │   │   ├── hashPassword.js     # Utility: generate bcrypt hash for .env
 │   │   └── seedOwnerToDb.js    # One-time: move owner credentials from .env into the DB
+│   ├── tests/
+│   │   ├── slotService.utils.test.js  # Pure time/date utility functions — no DB needed
+│   │   └── slotService.test.js        # Availability engine — DB mocked, no real Postgres needed
 │   ├── server.js              # Entry point
 │   ├── package.json
 │   ├── Dockerfile             # Containerized build — works on Render, or any Docker-compatible host
@@ -198,6 +201,34 @@ npm run dev
 # Quick test: http://localhost:3001/api/public/services
 # Health check: http://localhost:3001/health — used by Render and UptimeRobot in production
 ```
+
+---
+
+## 🧪 Testing
+
+```bash
+npm test
+```
+
+23 unit tests (Jest), covering `slotService.js` — the availability/conflict
+engine, which is where every real bug found during the July 2026 migration
+actually lived (a server-crashing scope bug, a backwards sort order, a
+double-booking slot-exclusion gap, a phone-validation regex hole — every one
+of these was pure logic, not a database issue). Runs in under a second, with
+**no real database connection needed** — `tests/slotService.test.js` fakes
+("mocks") the database layer entirely, so it can check things like "does a
+Thursday correctly refuse bookings without even looking at the database?" in
+complete isolation. `tests/slotService.utils.test.js` covers the smaller
+pure-math pieces underneath that (time conversions, the tricky 12 AM/12 PM
+parsing edge case, day-of-week checks).
+
+**What this doesn't cover, on purpose, for now:** controllers, the reschedule
+endpoint's operating-hours guard, and anything needing a real database
+(booking creation end-to-end, auth flows) — those would be *integration*
+tests, which need a real test database connection first. The original test
+DB (on Railway) died along with everything else there; setting up a fresh
+one (another free Neon project, same pattern as production) is the natural
+next step if broader coverage becomes worth the setup effort.
 
 ---
 
@@ -556,11 +587,7 @@ event (every 2 days, with a notification) rather than trying to remember it.
   time input with a dropdown populated from real availability. Also added
   operating-hours and grid-alignment checks directly in the reschedule
   handler as a second guard, in case the endpoint is ever called directly.
-- **Two different Google Maps links were in use across the site** — a
-  generic "classic ladies salon pune" search link (risked resolving to the
-  wrong business entirely) on the homepage's "Get Directions" button/map
-  card, versus the correct direct business listing link used everywhere
-  else. Both spots on `index.html` now point to the correct listing.
+- **Google Maps links were inconsistent across the site — fixed twice, fully resolved on the second pass.** First found: a generic "classic ladies salon pune" search link (risked resolving to the wrong business entirely) on the homepage's "Get Directions" button/map card, versus a different, correct direct-listing link used in WhatsApp messages. Both got pointed at the correct listing — but that still left **two different valid links** in use (one for messages, one for directions), an open question at the time. Resolved by unifying everything to a single link (`https://maps.app.goo.gl/9HGkKpBLxJb8mV5E9`) across `index.html`, `cls-owner-view.html`, and `twilioService.js` — one link, one source of truth, nothing left to drift apart again.
 - **Message template drift, again — this time a hardcoded phone number.**
   The backend's rejection message (`twilioService.js`) still had the
   owner's personal number hardcoded, and its cancellation message included
