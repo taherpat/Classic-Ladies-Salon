@@ -118,11 +118,11 @@ const notifyCustomerApproved = async (booking) => {
 // 4. Booking rejected to customer
 const notifyCustomerRejected = async (booking) => {
   const body =
-    `ℹ️ *Booking Update — ${booking.booking_ref}*\n\n` +
-    `Hi ${booking.customer_name}! Unfortunately we couldn't confirm your appointment.\n\n` +
+    `❌ *Booking Not Confirmed*\n\n` +
+    `Hi ${booking.customer_name}, unfortunately we couldn't confirm your appointment (${booking.booking_ref}).\n\n` +
     (booking.rejection_reason ? `*Reason:* ${booking.rejection_reason}\n\n` : '') +
-    `Please call us to reschedule:\n📞 +91 98235 96712\n\n` +
-    `We apologise for the inconvenience. 🙏`;
+    `Please reply here or call to reschedule.\n\n` +
+    `We apologise for the inconvenience! 🙏`;
   return send(booking.customer_phone, body);
 };
 
@@ -142,12 +142,10 @@ const notifyOwnerCancellation = async (booking) => {
 // 5b. Owner cancelled on the customer's behalf (e.g. customer called in to cancel)
 const notifyCustomerCancelled = async (booking) => {
   const body =
-    `❌ *Booking Cancelled — ${booking.booking_ref}*\n\n` +
-    `Hi ${booking.customer_name}, your appointment has been cancelled as requested.\n\n` +
-    `💅 *Service:* ${booking.service_name}\n` +
-    `📅 *Date:* ${fmtDate(booking.appointment_date)}\n` +
-    `🕐 *Time:* ${fmtTime(booking.start_time)}\n\n` +
-    `Call us anytime to book again: 📞 +91 98235 96712`;
+    `🚫 *Booking Cancelled*\n\n` +
+    `Hi ${booking.customer_name}, your appointment (${booking.booking_ref}) has been cancelled as discussed.\n\n` +
+    `Visit our site anytime to book again:\n` +
+    `https://classicladiessalon.com`;
   return send(booking.customer_phone, body);
 };
 

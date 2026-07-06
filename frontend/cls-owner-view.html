@@ -763,13 +763,13 @@ function buildApprovedMessage(b) {
   return `✅ *Booking Confirmed!*\n\nHi ${b.customer_name}! Your appointment at Classic Ladies Salon has been confirmed.\n\n💅 Service: ${b.service_name}\n📅 Date: ${fmtDate(b.appointment_date)}\n🕐 Time: ${fmtTime(b.start_time)}\n🔖 Ref: ${b.booking_ref}\n\n📍 Anusaya Enclave, Shop No. 22, Jagtap Chowk, Wanawadi, Pune\n🗺️ https://maps.app.goo.gl/ta6CFBktAC5Kzzm69\n\nSee you soon! 🌸`;
 }
 function buildRejectedMessage(b) {
-  return `Hi ${b.customer_name}, unfortunately we couldn't confirm your appointment (${b.booking_ref}).\n\n${b.rejection_reason ? 'Reason: ' + b.rejection_reason + '\n\n' : ''}Please reply here or call to reschedule. We apologise for the inconvenience! 🙏`;
+  return `❌ *Booking Not Confirmed*\n\nHi ${b.customer_name}, unfortunately we couldn't confirm your appointment (${b.booking_ref}).\n\n${b.rejection_reason ? 'Reason: ' + b.rejection_reason + '\n\n' : ''}Please reply here or call to reschedule.\n\nWe apologise for the inconvenience! 🙏`;
 }
 function buildCancelledMessage(b) {
-  return `Hi ${b.customer_name}, your appointment (${b.booking_ref}) has been cancelled as discussed. Visit our site anytime to book again: https://classicladiessalon.com`;
+  return `🚫 *Booking Cancelled*\n\nHi ${b.customer_name}, your appointment (${b.booking_ref}) has been cancelled as discussed.\n\nVisit our site anytime to book again:\nhttps://classicladiessalon.com`;
 }
 function buildReviewRequestMessage(b) {
-  return `Hi ${b.customer_name}! Thank you for visiting Classic Ladies Salon today 🌸 If you enjoyed your ${b.service_name}, we'd really appreciate a quick Google review — it helps our small business a lot: https://maps.app.goo.gl/ta6CFBktAC5Kzzm69\n\nThank you! 💐`;
+  return `🌸 *Thank You for Visiting!*\n\nHi ${b.customer_name}! We hope you loved your ${b.service_name} today.\n\nIf you have a moment, we'd really appreciate a quick Google review — it helps our small business a lot:\nhttps://maps.app.goo.gl/ta6CFBktAC5Kzzm69\n\nThank you! 💐`;
 }
 
 function renderBookingCard(b, compact) {
