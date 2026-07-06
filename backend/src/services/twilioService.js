@@ -163,20 +163,6 @@ const notifyCustomerRescheduled = async (booking) => {
   return send(booking.customer_phone, body);
 };
 
-// 6. 24-hour reminder to customer
-const sendAppointmentReminder = async (booking) => {
-  const body =
-    `⏰ *Appointment Reminder*\n\n` +
-    `Hi ${booking.customer_name}! This is a reminder for your appointment tomorrow.\n\n` +
-    `💅 *Service:* ${booking.service_name}\n` +
-    `📅 *Date:* ${fmtDate(booking.appointment_date)}\n` +
-    `🕐 *Time:* ${fmtTime(booking.start_time)}\n` +
-    `📍 Classic Ladies Salon, Wanawadi, Pune\n\n` +
-    `See you tomorrow! 🌸\n` +
-    `To cancel, please call: 📞 +91 98235 96712`;
-  return send(booking.customer_phone, body);
-};
-
 module.exports = {
   sendOtpMessage,
   notifyOwnerNewBooking,
@@ -185,5 +171,4 @@ module.exports = {
   notifyOwnerCancellation,
   notifyCustomerCancelled,
   notifyCustomerRescheduled,
-  sendAppointmentReminder,
 };

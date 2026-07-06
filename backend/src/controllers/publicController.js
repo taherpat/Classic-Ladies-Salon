@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const { query, withTransaction } = require('../config/db');
 const { getAvailableSlots, parseTimeInput, timeToMinutes, BUFFER, MIN_LEAD_MINUTES } = require('../services/slotService');
 const { validate } = require('../middleware/validate');
+const { asyncHandler } = require('../utils/asyncHandler');
 const { createBookingSchema, sendOtpSchema, verifyOtpSchema } = require('../schemas/index');
 const { sendOtpMessage, notifyOwnerNewBooking } = require('../services/twilioService');
 const { JWT_SECRET } = require('../config/env');
@@ -12,18 +13,18 @@ const { JWT_SECRET } = require('../config/env');
 const OTP_EXPIRY_MINUTES = 10;
 
 // ── GET /api/public/services ──────────────────────────────────
-const getServices = async (req, res, next) => {
-  try {
-    const result = await query(
-      `SELECT id, name, category FROM services
-       WHERE is_active = true
-       ORDER BY category, duration_minutes`
-    );
-    res.json({ success: true, services: result.rows });
-  } catch (err) { next(err); }
-};
+const getServices = asyncHandler(async (req, res) => {
+  const result = await query(
+    `SELECT id, name, category FROM services
+     WHERE is_active = true
+     ORDER BY category, duration_minutes`
+  );
+  res.json({ success: true, services: result.rows });
+});
 
 // ── GET /api/public/slots ─────────────────────────────────────
+// NOT wrapped in asyncHandler — the catch block does real work (maps a
+// specific error message to a 404), not just boilerplate forwarding.
 const getAvailableSlotsHandler = async (req, res, next) => {
   try {
     const { date, service_id } = req.query;
@@ -46,99 +47,97 @@ const getAvailableSlotsHandler = async (req, res, next) => {
 
 // ── POST /api/public/otp/send ─────────────────────────────────
 // Generates a 6-digit OTP, hashes it, stores in DB, sends via WhatsApp
-const sendOtpHandler = async (req, res, next) => {
-  try {
-    const { phone } = req.validatedBody;
+const sendOtpHandler = asyncHandler(async (req, res) => {
+  const { phone } = req.validatedBody;
 
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  // Generate 6-digit OTP
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-    // Hash before storing — never store plaintext OTPs
-    const otpHash = await bcrypt.hash(otp, 10); // 10 rounds — faster for OTPs
+  // Hash before storing — never store plaintext OTPs
+  const otpHash = await bcrypt.hash(otp, 10); // 10 rounds — faster for OTPs
 
-    // Invalidate any previous unused OTPs for this phone
-    await query(
-      `UPDATE otps SET used = true WHERE phone = $1 AND used = false`,
-      [phone]
-    );
+  // Invalidate any previous unused OTPs for this phone
+  await query(
+    `UPDATE otps SET used = true WHERE phone = $1 AND used = false`,
+    [phone]
+  );
 
-    // Store new OTP
-    await query(
-      `INSERT INTO otps (phone, otp_hash, expires_at)
-       VALUES ($1, $2, NOW() + INTERVAL '${OTP_EXPIRY_MINUTES} minutes')`,
-      [phone, otpHash]
-    );
+  // Store new OTP
+  await query(
+    `INSERT INTO otps (phone, otp_hash, expires_at)
+     VALUES ($1, $2, NOW() + INTERVAL '${OTP_EXPIRY_MINUTES} minutes')`,
+    [phone, otpHash]
+  );
 
-    // Send via Twilio WhatsApp
-    const sid = await sendOtpMessage(phone, otp);
+  // Send via Twilio WhatsApp
+  const sid = await sendOtpMessage(phone, otp);
 
-    if (!sid) {
-      return res.status(500).json({
-        success: false,
-        error: 'Failed to send OTP. Please try again.',
-      });
-    }
-
-    res.json({
-      success: true,
-      message: `OTP sent to WhatsApp number ending in ${phone.slice(-4)}`,
-      expires_in: OTP_EXPIRY_MINUTES * 60, // seconds
+  if (!sid) {
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to send OTP. Please try again.',
     });
-  } catch (err) { next(err); }
-};
+  }
+
+  res.json({
+    success: true,
+    message: `OTP sent to WhatsApp number ending in ${phone.slice(-4)}`,
+    expires_in: OTP_EXPIRY_MINUTES * 60, // seconds
+  });
+});
 
 // ── POST /api/public/otp/verify ───────────────────────────────
 // Verifies OTP, returns a short-lived verified_token JWT
-const verifyOtpHandler = async (req, res, next) => {
-  try {
-    const { phone, code } = req.validatedBody;
+const verifyOtpHandler = asyncHandler(async (req, res) => {
+  const { phone, code } = req.validatedBody;
 
-    // Get latest valid OTP for this phone
-    const result = await query(
-      `SELECT id, otp_hash FROM otps
-       WHERE phone = $1 AND used = false AND expires_at > NOW()
-       ORDER BY created_at DESC LIMIT 1`,
-      [phone]
-    );
+  // Get latest valid OTP for this phone
+  const result = await query(
+    `SELECT id, otp_hash FROM otps
+     WHERE phone = $1 AND used = false AND expires_at > NOW()
+     ORDER BY created_at DESC LIMIT 1`,
+    [phone]
+  );
 
-    if (result.rows.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'OTP expired or not found. Please request a new one.',
-      });
-    }
-
-    const { id, otp_hash } = result.rows[0];
-
-    // Verify OTP
-    const match = await bcrypt.compare(code, otp_hash);
-    if (!match) {
-      return res.status(400).json({
-        success: false,
-        error: 'Incorrect OTP. Please try again.',
-      });
-    }
-
-    // Mark OTP as used
-    await query(`UPDATE otps SET used = true WHERE id = $1`, [id]);
-
-    // Issue short-lived verified_token (10 min)
-    // This token proves the phone was OTP-verified before booking
-    const verified_token = jwt.sign(
-      { phone, purpose: 'otp_verified' },
-      JWT_SECRET,
-      { expiresIn: '10m' }
-    );
-
-    res.json({
-      success: true,
-      verified_token,
-      message: 'Phone verified successfully.',
+  if (result.rows.length === 0) {
+    return res.status(400).json({
+      success: false,
+      error: 'OTP expired or not found. Please request a new one.',
     });
-  } catch (err) { next(err); }
-};
+  }
+
+  const { id, otp_hash } = result.rows[0];
+
+  // Verify OTP
+  const match = await bcrypt.compare(code, otp_hash);
+  if (!match) {
+    return res.status(400).json({
+      success: false,
+      error: 'Incorrect OTP. Please try again.',
+    });
+  }
+
+  // Mark OTP as used
+  await query(`UPDATE otps SET used = true WHERE id = $1`, [id]);
+
+  // Issue short-lived verified_token (10 min)
+  // This token proves the phone was OTP-verified before booking
+  const verified_token = jwt.sign(
+    { phone, purpose: 'otp_verified' },
+    JWT_SECRET,
+    { expiresIn: '10m' }
+  );
+
+  res.json({
+    success: true,
+    verified_token,
+    message: 'Phone verified successfully.',
+  });
+});
 
 // ── POST /api/public/bookings ─────────────────────────────────
+// NOT wrapped in asyncHandler — the catch block special-cases conflict
+// errors (409) with a user-facing message, not just boilerplate forwarding.
 const createBookingHandler = async (req, res, next) => {
   try {
     const { name, phone, service_id, date, start_time, notes, verified_token } = req.validatedBody;
@@ -268,71 +267,67 @@ const createBookingHandler = async (req, res, next) => {
 // Requires the phone number used at booking time, not just the reference —
 // refs are sequential (CLS-001, CLS-002...) so ref-alone lookup would let
 // anyone enumerate other customers' service/date/time by incrementing it.
-const getBookingStatus = async (req, res, next) => {
-  try {
-    const { ref } = req.params;
-    const { phone } = req.query;
-    if (!phone || !/^\d{10}$/.test(phone)) {
-      return res.status(400).json({ success: false, error: 'Please provide the 10-digit phone number used for this booking.' });
-    }
-    const result = await query(
-      `SELECT b.booking_ref, b.status, b.appointment_date,
-              b.start_time::text, b.rejection_reason,
-              s.name AS service_name
-       FROM bookings b JOIN services s ON b.service_id = s.id
-       WHERE b.booking_ref = $1 AND b.customer_phone = $2`,
-      [ref.toUpperCase(), phone]
-    );
-    if (result.rows.length === 0) {
-      // Same generic message whether the ref doesn't exist or the phone doesn't
-      // match — never hint at which, to avoid leaking which refs are real
-      return res.status(404).json({ success: false, error: 'No booking found with that reference and phone number.' });
-    }
-    const b = result.rows[0];
-    res.json({
-      success: true,
-      booking: {
-        booking_ref:      b.booking_ref,
-        status:           b.status,
-        service:          b.service_name,
-        appointment_date: b.appointment_date,
-        start_time:       b.start_time.substring(0, 5),
-        rejection_reason: b.status === 'rejected' ? b.rejection_reason : undefined,
-      },
-    });
-  } catch (err) { next(err); }
-};
+const getBookingStatus = asyncHandler(async (req, res) => {
+  const { ref } = req.params;
+  const { phone } = req.query;
+  if (!phone || !/^\d{10}$/.test(phone)) {
+    return res.status(400).json({ success: false, error: 'Please provide the 10-digit phone number used for this booking.' });
+  }
+  const result = await query(
+    `SELECT b.booking_ref, b.status, b.appointment_date,
+            b.start_time::text, b.rejection_reason,
+            s.name AS service_name
+     FROM bookings b JOIN services s ON b.service_id = s.id
+     WHERE b.booking_ref = $1 AND b.customer_phone = $2`,
+    [ref.toUpperCase(), phone]
+  );
+  if (result.rows.length === 0) {
+    // Same generic message whether the ref doesn't exist or the phone doesn't
+    // match — never hint at which, to avoid leaking which refs are real
+    return res.status(404).json({ success: false, error: 'No booking found with that reference and phone number.' });
+  }
+  const b = result.rows[0];
+  res.json({
+    success: true,
+    booking: {
+      booking_ref:      b.booking_ref,
+      status:           b.status,
+      service:          b.service_name,
+      appointment_date: b.appointment_date,
+      start_time:       b.start_time.substring(0, 5),
+      rejection_reason: b.status === 'rejected' ? b.rejection_reason : undefined,
+    },
+  });
+});
 
 // ── POST /api/public/bookings/cancel/:token ───────────────────
-const cancelBooking = async (req, res, next) => {
-  try {
-    const { token } = req.params;
-    const result = await query(
-      `SELECT b.id, b.booking_ref, b.status, b.customer_name, b.customer_phone,
-              b.appointment_date, b.start_time::text, s.name AS service_name
-       FROM bookings b JOIN services s ON b.service_id = s.id
-       WHERE b.cancellation_token = $1`,
-      [token]
-    );
-    if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, error: 'Cancellation link is invalid.' });
-    }
-    const booking = result.rows[0];
-    if (!['pending','approved'].includes(booking.status)) {
-      return res.status(400).json({
-        success: false,
-        error: `Booking cannot be cancelled — current status is '${booking.status}'.`,
-      });
-    }
-    await query(`UPDATE bookings SET status = 'cancelled' WHERE id = $1`, [booking.id]);
+const cancelBooking = asyncHandler(async (req, res) => {
+  const { token } = req.params;
+  const result = await query(
+    `SELECT b.id, b.booking_ref, b.status, b.customer_name, b.customer_phone,
+            b.appointment_date, b.start_time::text, s.name AS service_name
+     FROM bookings b JOIN services s ON b.service_id = s.id
+     WHERE b.cancellation_token = $1`,
+    [token]
+  );
+  if (result.rows.length === 0) {
+    return res.status(404).json({ success: false, error: 'Cancellation link is invalid.' });
+  }
+  const booking = result.rows[0];
+  if (!['pending','approved'].includes(booking.status)) {
+    return res.status(400).json({
+      success: false,
+      error: `Booking cannot be cancelled — current status is '${booking.status}'.`,
+    });
+  }
+  await query(`UPDATE bookings SET status = 'cancelled' WHERE id = $1`, [booking.id]);
 
-    // Notify owner
-    const { notifyOwnerCancellation } = require('../services/twilioService');
-    await notifyOwnerCancellation(booking);
+  // Notify owner
+  const { notifyOwnerCancellation } = require('../services/twilioService');
+  await notifyOwnerCancellation(booking);
 
-    res.json({ success: true, message: `Booking ${booking.booking_ref} cancelled.` });
-  } catch (err) { next(err); }
-};
+  res.json({ success: true, message: `Booking ${booking.booking_ref} cancelled.` });
+});
 
 module.exports = {
   getServices,
