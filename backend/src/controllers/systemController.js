@@ -51,9 +51,20 @@ const login = asyncHandler(async (req, res) => {
 
 // ── LOGOUT ────────────────────────────────────────────────────
 // NOTE: this route sits before verifyMaintainer (so expired sessions can still
-// log out) — req.maintainer is therefore not populated here; guard accordingly.
+// log out) — req.maintainer is therefore not populated here. Instead, verify
+// the cookie ourselves best-effort purely for audit logging: a valid token
+// gets its logout recorded; an expired/missing/garbage token just skips the
+// log entry. The cookie gets cleared either way — logout never fails.
 const logout = asyncHandler(async (req, res) => {
-  if (req.maintainer) await logAction(req.maintainer.username, 'maintainer', 'logout', null, null, req.ip);
+  try {
+    const token = req.cookies?.cls_system_token;
+    if (token) {
+      const decoded = jwt.verify(token, JWT_SECRET);
+      if (decoded?.username) {
+        await logAction(decoded.username, 'maintainer', 'logout', null, null, req.ip);
+      }
+    }
+  } catch (_) { /* expired/invalid token — nothing to log, still clear below */ }
   res.clearCookie('cls_system_token', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
   res.json({ success: true, message: 'Logged out.' });
 });

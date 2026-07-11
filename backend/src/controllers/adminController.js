@@ -71,8 +71,19 @@ const issueOwnerToken = (res, username) => {
   return res.json({ success: true, message: 'Welcome back, Priyanka!' });
 };
 
+// Logout sits before verifyToken (so expired sessions can still log out), so
+// req.owner is never populated here — verify the cookie ourselves best-effort
+// purely for audit logging. Cookie gets cleared either way.
 const logout = asyncHandler(async (req, res) => {
-  if (req.owner) await logAction(req.owner.username, 'owner', 'logout', null, null, req.ip);
+  try {
+    const token = req.cookies?.cls_admin_token;
+    if (token) {
+      const decoded = jwt.verify(token, JWT_SECRET);
+      if (decoded?.username) {
+        await logAction(decoded.username, 'owner', 'logout', null, null, req.ip);
+      }
+    }
+  } catch (_) { /* expired/invalid token — nothing to log, still clear below */ }
   res.clearCookie('cls_admin_token', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
   res.json({ success: true, message: 'Logged out.' });
 });
