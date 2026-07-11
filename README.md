@@ -629,6 +629,32 @@ event (every 2 days, with a notification) rather than trying to remember it.
   see "Notification model" in Tech Stack. The dead reminder message also
   had its own hardcoded personal phone number, same pattern as two earlier
   fixes above — gone along with the rest of the function.
+- **Logout didn't actually log anyone out in production — two stacked bugs,
+  found by real-device testing (click logout, refresh, you're back in).**
+  Security-relevant: on a shared/borrowed device, "logout" left the session
+  fully alive. Dev was unaffected, which is why it never showed up locally.
+  - *Bug 1 (both dashboards):* the session cookie is set at login with
+    `secure: true` in production, but `res.clearCookie()` omitted the
+    `secure` flag. Browsers **reject any `SameSite=None` cookie
+    instruction without `Secure`** — so the delete instruction was
+    silently discarded and the original cookie survived. Fix: clearCookie
+    options now exactly mirror the set options, in all three call sites
+    (both logouts + the change-password force-logout, which had the same
+    silent failure).
+  - *Bug 2 (maintainer only, pre-existing since the page was built):* the
+    logout route deliberately sits before `verifyMaintainer` (so expired
+    sessions can still log out), meaning `req.maintainer` is never
+    populated there — but the handler called `req.maintainer.username`
+    unguarded, throwing a TypeError on every maintainer logout before
+    `clearCookie` could even run. The admin version had an `if (req.owner)`
+    guard; the maintainer version never did. The frontend ignored the 500
+    and showed the login screen anyway, hiding the failure completely.
+  - *Follow-up improvement:* logout events were never audit-logged on
+    either dashboard (the guards above always evaluated falsy on the
+    pre-auth route). Both logout handlers now verify the session cookie
+    themselves, best-effort: a valid token gets its logout recorded in the
+    audit log; an expired/invalid one just skips the entry. The cookie is
+    cleared either way — logging never blocks the actual logout.
 
 ---
 
