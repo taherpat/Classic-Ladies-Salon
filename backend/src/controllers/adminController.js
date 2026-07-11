@@ -73,7 +73,7 @@ const issueOwnerToken = (res, username) => {
 
 const logout = asyncHandler(async (req, res) => {
   if (req.owner) await logAction(req.owner.username, 'owner', 'logout', null, null, req.ip);
-  res.clearCookie('cls_admin_token', { httpOnly: true, sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
+  res.clearCookie('cls_admin_token', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
   res.json({ success: true, message: 'Logged out.' });
 });
 
@@ -99,7 +99,7 @@ const changePasswordHandler = asyncHandler(async (req, res) => {
   const newHash = await bcrypt.hash(new_password, 12);
   await query('UPDATE owner SET password_hash = $1 WHERE id = $2', [newHash, owner.id]);
   await logAction(req.owner.username, 'owner', 'change_password', null, null, req.ip);
-  res.clearCookie('cls_admin_token', { httpOnly: true, sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
+  res.clearCookie('cls_admin_token', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
   res.json({ success: true, message: 'Password changed successfully. Please log in again.' });
 });
 
