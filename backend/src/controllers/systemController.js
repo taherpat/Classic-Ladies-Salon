@@ -50,8 +50,10 @@ const login = asyncHandler(async (req, res) => {
 });
 
 // ── LOGOUT ────────────────────────────────────────────────────
+// NOTE: this route sits before verifyMaintainer (so expired sessions can still
+// log out) — req.maintainer is therefore not populated here; guard accordingly.
 const logout = asyncHandler(async (req, res) => {
-  await logAction(req.maintainer.username, 'maintainer', 'logout', null, null, req.ip);
+  if (req.maintainer) await logAction(req.maintainer.username, 'maintainer', 'logout', null, null, req.ip);
   res.clearCookie('cls_system_token', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict' });
   res.json({ success: true, message: 'Logged out.' });
 });
