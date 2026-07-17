@@ -7,7 +7,7 @@ const { query } = require('../config/db');
 const { validate } = require('../middleware/validate');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { rejectBookingSchema, blockSlotSchema, addHolidaySchema, changePasswordSchema, createServiceSchema, updateServiceSchema, cancelBookingSchema, rescheduleBookingSchema } = require('../schemas/index');
-const { parseTimeInput, timeToMinutes, isThursday, BUFFER, getAvailableSlots, OPEN_MINUTES, CLOSE_MINUTES, INTERVAL } = require('../services/slotService');
+const { parseTimeInput, timeToMinutes, isThursday, validateWithinOperatingHours, BUFFER, getAvailableSlots } = require('../services/slotService');
 const { logAction } = require('../utils/auditLog');
 const { notifyCustomerApproved, notifyCustomerRejected, notifyCustomerCancelled, notifyCustomerRescheduled } = require('../services/twilioService');
 const { JWT_SECRET, JWT_EXPIRES_IN, OWNER_USERNAME, OWNER_PASSWORD_HASH } = require('../config/env');
@@ -126,7 +126,7 @@ const getStats = asyncHandler(async (req, res) => {
       COUNT(*) FILTER (WHERE status = 'completed')                               AS completed,
       COUNT(*) FILTER (WHERE appointment_date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date
                          AND status IN ('pending','approved'))                    AS today,
-      COUNT(*) FILTER (WHERE appointment_date >= date_trunc('week', NOW())
+      COUNT(*) FILTER (WHERE appointment_date >= date_trunc('week', (NOW() AT TIME ZONE 'Asia/Kolkata'))::date
                          AND status IN ('pending','approved','completed'))        AS this_week
     FROM bookings
   `);
@@ -288,14 +288,6 @@ const rescheduleBookingHandler = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { date, start_time } = req.validatedBody;
   const startTime24 = parseTimeInput(start_time);
-  const startMinutesCheck = timeToMinutes(startTime24);
-
-  if (startMinutesCheck < OPEN_MINUTES || startMinutesCheck > CLOSE_MINUTES) {
-    return res.status(400).json({ success: false, error: 'That time is outside salon operating hours (11:00 AM – 8:30 PM).' });
-  }
-  if (startMinutesCheck % INTERVAL !== 0) {
-    return res.status(400).json({ success: false, error: 'Appointments must start on a 30-minute mark (e.g. 11:00, 11:30).' });
-  }
 
   const existing = await query(
     `SELECT b.id, b.booking_ref, b.customer_name, b.customer_phone, b.status,
@@ -310,6 +302,11 @@ const rescheduleBookingHandler = asyncHandler(async (req, res) => {
   const booking = existing.rows[0];
   if (!['pending', 'approved'].includes(booking.status)) {
     return res.status(400).json({ success: false, error: `Cannot reschedule — booking is already '${booking.status}'.` });
+  }
+
+  const hoursCheck = validateWithinOperatingHours(startTime24, booking.duration_minutes);
+  if (!hoursCheck.ok) {
+    return res.status(400).json({ success: false, error: hoursCheck.reason });
   }
 
   if (isThursday(date)) {

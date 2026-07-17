@@ -4,7 +4,13 @@
 // time conversions, input parsing, and day-of-week checks. These don't
 // touch the database at all, so no mocking is needed.
 
-const { parseTimeInput, minutesToTime, timeToMinutes, isThursday } = require('../src/services/slotService');
+const {
+  parseTimeInput,
+  minutesToTime,
+  timeToMinutes,
+  isThursday,
+  validateWithinOperatingHours,
+} = require('../src/services/slotService');
 
 describe('timeToMinutes', () => {
   test('converts HH:MM to minutes since midnight', () => {
@@ -71,5 +77,36 @@ describe('isThursday', () => {
     const days = ['2026-06-29', '2026-06-30', '2026-07-01', '2026-07-02', '2026-07-03', '2026-07-04', '2026-07-05'];
     const thursdays = days.filter(isThursday);
     expect(thursdays).toEqual(['2026-07-02']);
+  });
+});
+
+describe('validateWithinOperatingHours', () => {
+  test('accepts a valid mid-day slot', () => {
+    expect(validateWithinOperatingHours('13:00', 60)).toEqual({ ok: true });
+  });
+
+  test('rejects a start before salon opening', () => {
+    expect(validateWithinOperatingHours('10:30', 60)).toEqual({
+      ok: false,
+      reason: 'That time is outside salon operating hours (11:00 AM – 8:30 PM).',
+    });
+  });
+
+  test('rejects a slot that runs past salon closing', () => {
+    expect(validateWithinOperatingHours('20:00', 60)).toEqual({
+      ok: false,
+      reason: 'That time is outside salon operating hours (11:00 AM – 8:30 PM).',
+    });
+  });
+
+  test('rejects a start that is not on the half-hour grid', () => {
+    expect(validateWithinOperatingHours('11:15', 60)).toEqual({
+      ok: false,
+      reason: 'Appointments must start on a 30-minute mark (e.g. 11:00, 11:30).',
+    });
+  });
+
+  test('accepts a slot that exactly fits through closing', () => {
+    expect(validateWithinOperatingHours('19:30', 45)).toEqual({ ok: true });
   });
 });
