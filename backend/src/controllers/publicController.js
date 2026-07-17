@@ -3,7 +3,7 @@
 const jwt    = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { query, withTransaction } = require('../config/db');
-const { getAvailableSlots, parseTimeInput, timeToMinutes, BUFFER, MIN_LEAD_MINUTES } = require('../services/slotService');
+const { getAvailableSlots, parseTimeInput, timeToMinutes, validateWithinOperatingHours, BUFFER, MIN_LEAD_MINUTES } = require('../services/slotService');
 const { validate } = require('../middleware/validate');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { createBookingSchema, sendOtpSchema, verifyOtpSchema } = require('../schemas/index');
@@ -193,6 +193,11 @@ const createBookingHandler = async (req, res, next) => {
       return res.status(404).json({ success: false, error: 'Service not found.' });
     }
     const service = svcResult.rows[0];
+
+    const hoursCheck = validateWithinOperatingHours(startTime24, service.duration_minutes);
+    if (!hoursCheck.ok) {
+      return res.status(400).json({ success: false, error: hoursCheck.reason });
+    }
 
     // Calculate end_time
     const startMins = timeToMinutes(startTime24);

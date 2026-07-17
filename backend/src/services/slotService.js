@@ -49,6 +49,18 @@ const parseTimeInput = (timeStr) => {
   return str.substring(0, 5);
 };
 
+const validateWithinOperatingHours = (startTime24, durationMinutes) => {
+  const start = timeToMinutes(startTime24);
+  const end = start + durationMinutes + BUFFER;
+  if (start % INTERVAL !== 0) {
+    return { ok: false, reason: 'Appointments must start on a 30-minute mark (e.g. 11:00, 11:30).' };
+  }
+  if (start < OPEN_MINUTES || end > CLOSE_MINUTES) {
+    return { ok: false, reason: 'That time is outside salon operating hours (11:00 AM – 8:30 PM).' };
+  }
+  return { ok: true };
+};
+
 // "11:00" → "11:00 AM" / "13:30" → "1:30 PM"
 const formatDisplay = (timeStr) => {
   const [h, m] = timeStr.split(':').map(Number);
@@ -161,5 +173,6 @@ const getAvailableSlots = async (date, serviceId, options = {}) => {
 
 module.exports = {
   getAvailableSlots, parseTimeInput, minutesToTime, timeToMinutes, isThursday,
+  validateWithinOperatingHours,
   BUFFER, MIN_LEAD_MINUTES, OPEN_MINUTES, CLOSE_MINUTES, INTERVAL,
 };
